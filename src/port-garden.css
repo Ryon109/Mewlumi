@@ -1,0 +1,108 @@
+/* The 9:16 felt/paper concept lives in a single shared layered stage. */
+#panel:has(.portGarden){padding:0;border:0;border-radius:22px;max-width:540px;background:transparent;overflow:hidden;box-shadow:0 8px 30px #15112c70;display:flex;justify-content:center;align-items:center;isolation:isolate}
+.portGarden{isolation:isolate;position:relative;overflow:hidden;margin:auto;height:100%;max-height:100%;aspect-ratio:9/16;max-width:100%;border-radius:18px;background:#25243c;color:#fff1d7;font-family:var(--serif,inherit)}
+.portBackdrop{position:absolute;inset:0;background:url('../assets/images/port-garden.webp') center/100% 100% no-repeat;z-index:0;transform:scale(1.015);animation:portBreathe 18s ease-in-out infinite alternate}
+@keyframes portBreathe{from{transform:scale(1.015) translateX(-.22%)}to{transform:scale(1.03) translateX(.22%)}}
+.portGardenHead{position:absolute;top:0;left:0;width:100%;padding:clamp(8px,2vw,14px) 5%;display:flex;align-items:flex-start;justify-content:space-between;text-align:left;z-index:220;background:linear-gradient(#181a3bb8,transparent);pointer-events:none}
+.portGardenHead>div{color:#fff1d7;text-shadow:0 2px 4px #221b34;line-height:1.25}
+.portGardenHead small{font-size:clamp(10px,3vw,14px);letter-spacing:2px;font-weight:700}
+.portGardenHead h2{font-size:clamp(18px,5.2vw,25px);line-height:1.3;color:#fff1d7;letter-spacing:1px}
+.portCount{font-size:clamp(11px,2.9vw,14px)}
+.portGardenHead .portGift{pointer-events:auto;background:linear-gradient(#f9eacb,#dab590);color:#63473d;padding:6px 9px;border:1px solid #ffefb4;border-radius:5px 11px 7px 10px;box-shadow:0 3px #9e6953;font-size:clamp(10px,2.7vw,13px);margin-top:3px;letter-spacing:0}
+.portGift svg{width:1.4em;height:1.4em}
+.portSky{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.portSky i{position:absolute;width:var(--glow);height:var(--glow);background:#ffe8aa;border-radius:50%;box-shadow:0 0 7px 2px #ffde8580;animation:portTwinkle 4.4s var(--blink) infinite ease-in-out}
+@keyframes portTwinkle{0%,100%{opacity:.13;transform:scale(.5)}48%{opacity:.9;transform:scale(1.3)}}
+.portTrain{position:absolute;top:17%;left:-28%;width:25%;height:auto;filter:drop-shadow(0 0 3px #edc47788);animation:portTrainRide 28s linear infinite;pointer-events:none}
+@keyframes portTrainRide{0%{left:-30%;top:19%;opacity:0}6%{opacity:1}56%{left:110%;top:12%;opacity:1}57%,100%{left:110%;top:12%;opacity:0}}
+.portWater{position:absolute;left:55%;top:65%;width:39%;height:11%;z-index:2;pointer-events:none;overflow:hidden}
+.portWater i{position:absolute;width:32%;height:16%;border:1px solid #f4f5dd85;border-radius:50%;animation:portRipple 4.5s linear infinite;left:33%;top:28%}
+.portWater i:nth-child(2){left:64%;top:48%;animation-delay:-1.5s}.portWater i:nth-child(3){left:11%;top:64%;animation-delay:-3s}
+@keyframes portRipple{0%{opacity:0;transform:scale(.2)}25%{opacity:.7}100%{opacity:0;transform:scale(1.5)}}
+.portResidents{position:absolute;inset:0;pointer-events:none;z-index:3}
+.portGarden .portCat{pointer-events:auto;position:absolute;left:var(--px);top:var(--py);width:var(--sz);min-width:22px;aspect-ratio:1;transform:translate(-50%,-82%);display:block;background:none;border:0;padding:0;border-radius:25%;outline-offset:0;filter:drop-shadow(0 2px 1px #2d231641);transition:none;animation:portWander var(--period) var(--delay) infinite ease-in-out}
+.portGarden .portCat:hover,.portGarden .portCat:active{filter:drop-shadow(0 0 3px #ffe6a9);transform:translate(-50%,-82%)}
+.portCat img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.portCat .portShut{animation:portBlink 6.3s var(--delay) infinite;opacity:0}
+@keyframes portBlink{0%,42%,47%,100%{opacity:0}43%,46%{opacity:1}}
+.portCat .portCatShadow{position:absolute;z-index:-1;left:18%;bottom:10%;width:62%;height:13%;filter:blur(3px);background:#352a2390;border-radius:50%}
+.portCatName{position:absolute;opacity:0;white-space:nowrap;z-index:1;left:50%;bottom:-5%;transform:translateX(-50%);font-size:clamp(10px,2.8vw,13px);background:#543d48e8;border:1px solid #ffe0a4;color:#ffeed2;padding:1px 6px;border-radius:10px;pointer-events:none}
+.portCat:hover .portCatName,.portCat:focus-visible .portCatName{opacity:1}
+.portGarden .port-sleep,.portGarden .port-idle{animation:portNap var(--period) var(--delay) infinite ease-in-out}
+@keyframes portNap{0%,100%{transform:translate(-50%,-82%) scale(1,.98)}50%{transform:translate(-50%,-82%) scale(1.025,1.02)}}
+@keyframes portWander{0%,100%{transform:translate(calc(-50% - var(--dx)), -82%) rotate(-2deg)}25%{transform:translate(-50%,-88%) rotate(2deg)}50%{transform:translate(calc(-50% + var(--dx)),-82%) rotate(2deg)}75%{transform:translate(-50%,-88%) rotate(-2deg)}}
+.portGarden .port-play{animation:portPlay var(--period) var(--delay) infinite ease-in-out}
+@keyframes portPlay{0%,100%{transform:translate(-50%,-82%) rotate(-5deg)}35%{transform:translate(calc(-50% + var(--dx)),-90%) rotate(5deg)}57%{transform:translate(-50%,-82%) rotate(0)}}
+.portCat .portToy{left:79%;top:64%;width:33%;height:33%;animation:portToyRoll var(--period) var(--delay) infinite;filter:drop-shadow(0 2px 1px #5a392858)}
+@keyframes portToyRoll{0%,100%{transform:translateX(0) rotate(0)}35%{transform:translateX(22%) rotate(65deg)}65%{transform:translateX(5%) rotate(15deg)}}
+.portGarden .port-box{animation:portPeek var(--period) var(--delay) infinite ease-in-out;z-index:10!important}
+@keyframes portPeek{0%,100%{transform:translate(-50%,-52%)}38%,60%{transform:translate(-50%,-90%)}}
+.portBoxLip{position:absolute;left:1.15%;top:46.2%;width:13.25%;height:5.18%;z-index:4;pointer-events:none}
+.portSleep{position:absolute;top:3%;right:-6%;color:#fff2c1;font-size:clamp(10px,2.8vw,16px);font-style:italic;text-shadow:0 1px 3px #52434d;animation:portDream 3s ease-in-out infinite}
+@keyframes portDream{0%,100%{opacity:0;transform:translateY(3px)}50%{opacity:1;transform:translateY(-5px)}}
+.portEmpty{position:absolute;left:8%;right:8%;top:54%;z-index:5;color:#fff0d6;background:#594250df;border:1px solid #e9bf9e;border-radius:11px 17px 12px 20px;padding:13px 10px;box-shadow:0 4px 0 #34263b65}
+.portEmpty h3,.portEmpty p{color:#fff0d6;font-size:clamp(12px,3.4vw,16px);line-height:1.5}.portEmpty p{font-size:clamp(11px,2.8vw,13px)}
+.portEmpty button{color:#634339;background:#f4dfbc;padding:6px 12px;border-radius:8px;font-size:13px}
+.portGardenFoot{position:absolute;left:0;bottom:0;width:100%;height:auto;display:flex;gap:4px;justify-content:space-between;align-items:center;padding:7px 4% 10px;z-index:220;background:linear-gradient(transparent,#34293ac0);color:#ffdb90}
+.portGardenFoot .portLeaf{color:#5b403a;background:linear-gradient(#fff1d3,#e8c195);border-radius:5px 14px 5px 14px;border:1px solid #fff1be;padding:8px 13px;box-shadow:0 3px #a56a58;font-size:clamp(12px,3.5vw,15px)}
+body:has(#cover:not([hidden])) .portGarden *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.portGarden *{animation:none!important}.portGarden .portTrain{left:38%}.portCat .portShut{opacity:0}}
+@media(max-width:500px){#panel:has(.portGarden){max-width:100%;border-radius:15px}.portGarden{border-radius:15px}}
+
+.portGarden .portCat{transition:left 1.55s ease-in-out,top 1.55s ease-in-out,width 1.55s ease-in-out}
+.portGarden .port-moving{animation:portStep .46s ease-in-out infinite!important;z-index:190!important}
+@keyframes portStep{0%,100%{transform:translate(-50%,-82%) rotate(-3deg)}50%{transform:translate(-50%,-90%) rotate(3deg)}}
+.portCat .portSleep,.portCat .portToy{display:none}
+.portCat.isSleep .portSleep,.port-play .portToy{display:block}
+.portCat.isSleep .portShut{opacity:1;animation:none}
+.portCat.isSleep .portOpen{opacity:0}
+@media(prefers-reduced-motion:reduce){.portGarden .portCat{transition:none;animation:none!important}.portCat.isSleep .portShut{opacity:1}}
+
+.portCat .portWag{opacity:0;animation:portWag 3.8s var(--delay) infinite steps(1,end)}
+@keyframes portWag{0%,100%{opacity:0}19%,34%{opacity:1}27%,44%{opacity:0}}
+/* Alternating sprites remain opaque: never stack a different tail over a visible first tail. */
+.portCat .portOpen{animation:portOpenWag 3.8s var(--delay) infinite steps(1,end)}
+@keyframes portOpenWag{0%,100%{opacity:1}19%,34%{opacity:0}27%,44%{opacity:1}}
+.portCat.isSleep .portOpen,.portCat.isSleep .portWag{opacity:0;animation:none}
+@media(prefers-reduced-motion:reduce){.portCat .portOpen{animation:none;opacity:1}.portCat .portWag{display:none}.portCat.isSleep .portOpen{opacity:0}}
+
+/* Ambient paper layers, each independently moving by a few degrees. */
+.portNature{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.portNature .portFoliage{position:absolute;object-fit:contain;pointer-events:none;transform-origin:70% 8%;filter:drop-shadow(0 2px 2px #151a224f);animation:portLeafSway 5.8s ease-in-out infinite alternate}
+.portFoliage.f1{width:15%;right:-3%;top:11%;--leafTilt:14deg}
+.portFoliage.f2{width:17%;left:-4%;bottom:21%;--leafTilt:-22deg;animation-delay:-2.7s}
+.portFoliage.f3{width:13%;right:-3%;bottom:27%;--leafTilt:34deg;animation-delay:-1.4s}
+@keyframes portLeafSway{0%{transform:rotate(calc(var(--leafTilt) - 5deg)) translateY(-1%)}100%{transform:rotate(calc(var(--leafTilt) + 5deg)) translateY(2%)}}
+.portButterfly{position:absolute;display:block;top:var(--flyY);left:-6%;width:20px;height:15px;filter:drop-shadow(0 1px 1px #4e344a55);animation:portFly var(--flyDuration) linear forwards}
+.portButterfly.rtl{animation-name:portFlyReverse}
+.portButterfly i,.portButterfly b{position:absolute;top:0;width:10px;height:13px;background:var(--wing);border:1px solid #fff3d5;border-radius:80% 35% 65% 50%;transform-origin:100%;animation:portWing .48s ease-in-out infinite alternate}
+.portButterfly b{left:10px;border-radius:35% 80% 50% 65%;transform-origin:0%;animation-name:portWingOther}
+.portButterfly:after{content:'';position:absolute;left:9px;top:4px;width:2px;height:10px;background:#a68779;border-radius:5px}
+@keyframes portWing{from{transform:rotate(-23deg) scaleX(.95)}to{transform:rotate(20deg) scaleX(.28)}}
+@keyframes portWingOther{from{transform:rotate(23deg) scaleX(.95)}to{transform:rotate(-20deg) scaleX(.28)}}
+@keyframes portFly{0%{left:-7%;transform:translateY(0) rotate(-12deg);opacity:0}8%{opacity:1}22%{transform:translateY(-29px) rotate(15deg)}46%{transform:translateY(14px) rotate(-12deg)}73%{transform:translateY(-24px) rotate(17deg)}92%{opacity:1}100%{left:105%;opacity:0;transform:translateY(3px) rotate(-15deg)}}
+@keyframes portFlyReverse{0%{left:105%;transform:translateY(0) rotate(13deg);opacity:0}8%{opacity:1}22%{transform:translateY(-19px) rotate(-16deg)}46%{transform:translateY(16px) rotate(12deg)}73%{transform:translateY(-30px) rotate(-17deg)}92%{opacity:1}100%{left:-7%;opacity:0;transform:translateY(3px) rotate(15deg)}}
+.portMeow{position:absolute;right:-32%;top:-13%;color:#fff0cb;background:#775a63d8;padding:3px 5px;border:1px solid #f8d2a3;border-radius:7px;font-size:clamp(10px,2.9vw,15px);white-space:nowrap;opacity:0;pointer-events:none;box-shadow:0 2px 3px #32203855}
+.portCat.talking .portMeow{animation:portMeowPop 1.4s ease-out forwards}
+@keyframes portMeowPop{0%{opacity:0;transform:translateY(5px) scale(.7)}17%{opacity:1;transform:translateY(-2px) scale(1.12)}70%{opacity:1;transform:translateY(-4px)}100%{opacity:0;transform:translateY(-11px)}}
+@media(prefers-reduced-motion:reduce){.portButterfly{display:none}.portNature img{animation:none!important}.portCat.talking .portMeow{animation:none}}
+
+.portGarden .portHouseEntry{position:absolute;left:0;top:17.7%;width:24%;height:12%;z-index:7;border:0;border-radius:36%;background:transparent;pointer-events:auto}
+.portHouseEntry i{position:absolute;left:26%;top:40%;width:28%;height:27%;border-radius:50%;background:#ffe4a4;filter:blur(7px);mix-blend-mode:screen;opacity:.37;animation:houseWindowGlow 3.8s ease-in-out infinite alternate}
+.portHouseEntry span{position:absolute;left:42%;bottom:-9%;transform:translateX(-50%);padding:1px 5px;background:#3f3249bb;color:#fff1bf;border:1px solid #d8b986a6;border-radius:6px;font-size:clamp(10px,2.4vw,12px)}
+.portGarden .portHouseEntry:hover,.portGarden .portHouseEntry:active{filter:drop-shadow(0 0 6px #ffe09c);transform:none}
+.portHouseEntry:active i{opacity:1;transform:scale(1.5)}
+@keyframes houseWindowGlow{from{opacity:.22;transform:scale(.85)}to{opacity:.62;transform:scale(1.18)}}
+
+.portHouseEntry.entering i{animation:houseEnter .28s ease-out forwards}
+@keyframes houseEnter{0%{opacity:.45;transform:scale(1)}100%{opacity:1;transform:scale(2.7)}}
+.portDetail3D{position:relative;width:100%;height:min(42dvh,285px);min-height:195px;background:radial-gradient(ellipse at 50% 76%,#f9e5cd,#e5cdd0 56%,#dfb8c3);border-radius:20px;overflow:hidden;display:grid;place-items:center;color:#6e4c4c;font-size:14px}
+.portDetail3D iframe{width:100%;height:100%;border:0;display:block;background:transparent;opacity:0;transition:opacity .75s}
+.portDetail3D.ready iframe{opacity:1}.portDetail3D small{padding:0 10px;font-size:12px}
+.portPreviewTurn{margin:5px auto 9px}
+
+.testStockBadge{position:fixed;right:6px;bottom:4px;z-index:23;font-size:10px;letter-spacing:.2px;color:#fff3d0;background:#4e3658d8;border:1px solid #ffc66a;padding:3px 5px;border-radius:6px;pointer-events:none}
+.testSupply{padding:10px 8px;border:1px dashed #c89e6c;border-radius:12px;background:#f5e4c9;margin:8px 0}
+.portTouch{position:absolute;z-index:2;background:none;border:0;padding:0;pointer-events:auto;touch-action:manipulation;overflow:visible;opacity:1;outline:none}.portTouch.pond{left:52%;top:61%;width:45%;height:16%;border-radius:50%}.portTouch.leaves{right:0;top:12%;width:52%;height:16%;border-radius:40%}.portTouch.lamp{right:12%;top:80%;width:19%;height:14%;border-radius:35%}.portTouch:focus-visible{outline:2px dashed #ffeab4}.portTapBubble{position:absolute;width:13px;height:13px;border:1px solid #e3f8fb;border-radius:50%;background:radial-gradient(circle at 25% 22%,#ffffffdd,#aee4ed44);box-shadow:0 0 7px #9cddedba;opacity:0;animation:portTapBubble .94s var(--delay) ease-out forwards;pointer-events:none}@keyframes portTapBubble{10%{opacity:.95}80%{opacity:.7}100%{opacity:0;transform:translate(-3px,-35px) scale(1.6)}}
+.portTapStar{position:absolute;color:#ffe4a6;text-shadow:0 0 8px #f6ad53;font-size:14px;font-style:normal;animation:portTapStar .9s var(--delay) ease-out forwards;pointer-events:none}@keyframes portTapStar{0%{opacity:0;transform:translateY(-5px)}20%{opacity:1}100%{opacity:0;transform:translate(9px,40px) rotate(42deg)}}
+.portNature .portTapSway{animation:portTapSway .8s ease-out!important}@keyframes portTapSway{0%,100%{transform:rotate(var(--leafTilt))}25%{transform:rotate(calc(var(--leafTilt) - 22deg))}60%{transform:rotate(calc(var(--leafTilt) + 10deg))}}.portTapGlow{animation:portTapGlow .9s ease-out forwards;background:radial-gradient(ellipse,#ffda6a70,transparent 70%)}@keyframes portTapGlow{0%,100%{opacity:0}35%{opacity:1}}@media(prefers-reduced-motion:reduce){.portTapBubble,.portTapStar{animation:none!important;opacity:.65}}

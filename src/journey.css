@@ -1,0 +1,55 @@
+/* Full-screen storybook navigation (no global dock). */
+:root,body{--foot:0px;--mew-gutter:0px;--serif:MewlumiRound,"PingFang TC","Microsoft JhengHei",sans-serif}
+body,button,input,select,textarea,body *:not(svg):not(svg *){font-family:var(--serif)!important}
+body>footer{display:none!important}
+body:not(.firstWish)[data-page="pin"]{display:flex;flex-direction:column}
+body:not(.firstWish)[data-page="pin"]>main{height:auto;min-height:0;flex:1}
+body[data-page]:not([data-page="pin"])>#top{display:none!important}
+body[data-page]:not([data-page="pin"])>main{position:fixed;inset:0;height:100%;min-height:0;width:100%;padding:0}
+body[data-page]:not([data-page="pin"]) #panel{height:100%;width:100%;max-width:none;min-height:0;max-height:none;border:0;border-radius:0;box-shadow:none;padding:max(62px,calc(env(safe-area-inset-top) + 57px)) clamp(12px,4vw,65px) max(16px,env(safe-area-inset-bottom));align-content:start;overflow-y:auto}
+body[data-page]:not([data-page="pin"]) #panel:has(.portGarden){position:relative;overflow:hidden;padding:0;background:#3e3149}
+body[data-page]:not([data-page="pin"]) #panel:has(.portGarden):before{content:"";position:absolute;inset:-32px;background:url('../assets/images/port-garden.webp') center/cover;filter:blur(26px) brightness(.52);z-index:-1}
+.portGarden{height:100%;max-height:100%;width:auto;max-width:100%;margin:auto;border-radius:0;aspect-ratio:9/16}
+@media(orientation:portrait){.portGarden{width:100%;height:100%;max-height:100%;aspect-ratio:auto}}
+body[data-page="home"] #panel:has(.roomFrame){padding:0;overflow:hidden}.roomFrame{inset:0;border:0;width:100%;height:100%}
+#pageMenu{position:fixed;z-index:12;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));height:40px;min-width:100px;padding:7px 13px;border:1px dashed #f7e0ab;background:linear-gradient(#675a7a,#45394d);color:#ffedbe;border-radius:13px 6px 17px 8px;box-shadow:0 3px #2c2035;font-size:14px}
+body[data-page="pin"] #pageMenu,body[data-page="home"]:has(.roomFrame) #pageMenu{display:none}
+.portGardenHead .portGift{margin-top:47px}.portGardenHead{padding-top:max(12px,env(safe-area-inset-top))}
+.portGardenFoot{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.portStation{position:absolute;top:18%;left:8%;z-index:215;display:grid;grid-template-columns:54px 1fr;grid-template-rows:auto auto;column-gap:7px;text-align:left;padding:6px 11px;background:linear-gradient(145deg,#fff2d1,#dfab74);border:2px solid #fce6ad;border-radius:12px 7px 14px 6px;box-shadow:0 4px #99684c,0 2px 8px #251b355e;color:#68413d;min-height:57px}
+.portStation img{width:54px;height:36px;object-fit:contain;grid-row:1/3}.portStation span{font-size:14px;font-weight:bold}.portStation small{font-size:12px}
+#modal.routeBook,#modal.qiJourney,#modal.resetModal{max-width:550px;width:min(100%,550px)}
+.routeLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px auto 22px}
+.routeTile{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;text-align:left;gap:2px 5px;min-height:65px;border:1px solid #d0ae86;border-radius:12px 6px 13px 8px;box-shadow:0 3px #d9b08b;background:linear-gradient(#fff6dd,#f3d9b7);padding:8px;color:#684b42}
+.routeTile i{grid-row:1/3;font-style:normal}.routeTile b{font-size:15px}.routeTile small{font-size:11px;font-weight:500}.routeTile.here{background:#d5dfbf;border-color:#96ad7c}
+.qiJourneyArt{max-width:100%;max-height:190px;object-fit:contain;border-radius:12px;margin:8px 0}
+.qiChapter .qiTalk{align-items:center;text-align:left;margin:0 0 10px}.qiChapter .qiTalk h2{font-size:22px}.qiChapter .qiTalk p{font-size:15px;line-height:1.65}
+.railBoard,.qiSkillList,.qiPersonalityList{display:grid;gap:8px;text-align:left}
+.railTicket{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;padding:12px;min-height:55px;text-align:left;background:#f5e0bd;border:1px dashed #bf9869;border-radius:4px 12px 4px 12px;color:#69463d}
+.railTicket small,.qiSkillList small,.qiPersonalityList small,.qiSkillBadge small{display:block;font-size:13px}.railTicket b{display:block}.railTicket.locked{opacity:.5}.railNo{border-radius:50%;background:#b27f62;color:#fff8e8;text-align:center;padding:4px}
+.qiSkillList article,.qiPersonalityList article{padding:8px 10px;border:1px solid #e6c6a2;border-radius:10px;background:#fff9e9;color:#69463d}
+.qiSkillList article{display:flex;align-items:center;gap:10px}.qiSkillList article>span{color:var(--wish);font-size:30px;text-shadow:0 0 2px #664758}.qiSkillBadge{padding:9px;border-radius:12px;background:#f7e7ca;margin:7px 0;color:#66474a}
+#field .newbornChoices{gap:5px;bottom:2%;}.birthNameLabel{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;background:#604756b8;color:#fff0cd;border-radius:9px;padding:4px;font-size:13px}.birthNameLabel input{padding:6px!important;margin:0!important;color:#60443a;width:52%!important;pointer-events:auto;user-select:text;height:36px}
+.danger{border:1px solid #df9a90;background:#f8d6cb;color:#8c373e;border-radius:10px;padding:9px 15px;min-height:42px}
+.danger:disabled{opacity:.35;cursor:not-allowed}.resetWarning{background:#f9d7c3;border-radius:12px;padding:10px;color:#963e41}.resetCheck{display:flex;text-align:left;gap:10px;align-items:center;margin:12px 0;color:#66423f}.resetCheck input{width:22px;height:22px;flex:none;margin:0}
+@media(max-height:650px){.portStation{top:17%;min-height:48px}.portStation img{height:30px}.qiJourneyArt{max-height:120px}}
+.firstChildBadge{display:inline-block;font-size:12px!important;border:1px solid #f2d587!important;padding:3px 8px;border-radius:7px 12px;background:linear-gradient(140deg,#f8e7b2,#d5c7ef)!important;color:#71486b!important;font-weight:800;box-shadow:0 2px 3px #67455133}
+.protectedNote{font-size:13px;background:#f9e9c7;padding:7px;border:1px dashed #caa473;border-radius:9px}
+.wishMagic,.planetRide{position:fixed;inset:0;z-index:95;pointer-events:auto;overflow:hidden}
+.wishMagic{display:grid;place-items:center;background:radial-gradient(circle,#ffebbe,#d8b7de 45%,#796991);opacity:0;animation:wishMagicIn .6s ease-out forwards}.wishMagic span{font-size:32px;color:#fff9db;text-shadow:0 0 15px #f0a248;animation:magicSpark .6s ease-out both}.wishMagic i{position:absolute;inset:0;background:radial-gradient(ellipse,#fff1cb66,transparent 80%)}
+.wishMagic.leaving{animation:wishMagicOut .43s ease-out forwards}
+@keyframes wishMagicIn{to{opacity:1}}@keyframes wishMagicOut{from{opacity:1}to{opacity:0}}@keyframes magicSpark{from{transform:scale(.45) rotate(-18deg)}to{transform:scale(1.45) rotate(5deg)}}
+.planetRide{background:radial-gradient(ellipse at 73% 25%,#69568d,#29253d 58%,#1b1c39);opacity:0;animation:rideIn .28s ease-out forwards;color:#ffeabe}
+.rideStars{position:absolute;inset:0}.rideStars i{position:absolute;width:var(--shine);height:var(--shine);border-radius:100%;background:#ffedbb;box-shadow:0 0 5px #ffdb9a;opacity:.8}
+.ridePlanet{position:absolute;top:16%;right:11%;width:min(44vw,44vh,320px);aspect-ratio:1;border-radius:100%;background:radial-gradient(circle at 31% 20%,#fff7d0a5,transparent 42%),repeating-linear-gradient(143deg,transparent 0 12%,#eae2b53d 13% 18%,transparent 19% 23%),var(--ridePlanet);box-shadow:inset -15px -18px 30px #48355e82,0 0 24px #fff0c344;border:3px solid #f5deb786}
+.rideTrack{position:absolute;left:-15%;width:100%;top:34%;height:42%;border-top:5px dotted #faf3bca6;box-shadow:0 -2px 7px #f4ce8b45;border-radius:50%;transform:rotate(-25deg)}
+.rideTrain{position:absolute;left:-25%;top:70%;width:clamp(115px,28vw,210px);height:auto;filter:drop-shadow(0 0 9px #ffd977);animation:rideTrainFly 1.15s cubic-bezier(.25,.4,.55,1) both}
+.rideCaption{position:absolute;bottom:12%;left:8%;width:84%;text-align:center;font-size:22px;text-shadow:0 3px 4px #21152c}
+.rideFog{position:absolute;inset:-25%;background:radial-gradient(circle at 45% 30%,#ffefd9 0 22%,transparent 46%),radial-gradient(circle at 65% 70%,#e6d1e8 0 23%,transparent 47%),radial-gradient(circle at 24% 73%,#f5e1d2 0 21%,transparent 47%),#e8d6e3;opacity:0;transform:scale(.88);filter:blur(28px)}
+.planetRide.arriving .rideFog{animation:rideFogIn .68s ease-out forwards}
+.planetRide.leaving{animation:rideOut .6s ease-in forwards}
+@keyframes rideIn{to{opacity:1}}@keyframes rideOut{from{opacity:1}to{opacity:0}}@keyframes rideFogIn{to{opacity:1;transform:scale(1.14)}}
+@keyframes rideTrainFly{0%{left:-30%;top:76%;transform:rotate(-18deg) scale(1.06)}60%{left:32%;top:43%;transform:rotate(-18deg) scale(.85)}100%{left:66%;top:22%;transform:rotate(-10deg) scale(.3);opacity:.92}}
+@media(prefers-reduced-motion:reduce){.rideTrain{animation:none;left:32%;top:36%}.planetRide,.wishMagic{animation:none;opacity:1}.planetRide.arriving .rideFog{animation:none;opacity:1}.planetRide.leaving,.wishMagic.leaving{opacity:0}}
+input[type=hidden]{display:none!important}
+.newbornFallback{display:flex;flex-direction:column;align-items:center;gap:7px;color:#ffefc8;text-shadow:0 2px 2px #584150}.newbornFallback img{width:min(53vw,205px);height:auto;filter:drop-shadow(0 9px 7px #7047526b)}.newbornFallback small{background:#5b425aa6;padding:4px 9px;border-radius:10px;font-size:12px}

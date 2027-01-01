@@ -1,0 +1,15 @@
+#thread{width:100%;display:block;touch-action:none;cursor:grab;margin:10px auto 0}
+.weaving h2{margin-top:7px}.weaving p{margin-bottom:12px;font-size:15px}.weaving .row,.profile .row:last-child{margin-bottom:6px}
+.weaving input{text-align:center}
+.reveal{position:relative;display:grid;place-items:center}
+.reveal img{display:block;height:min(24vh,187px)}
+.reveal svg{position:absolute;width:48%;height:80%;animation:unwind .68s backwards ease-out;opacity:0}
+.born img{animation:reveal .64s .34s backwards cubic-bezier(.13,.79,.39,1.35)}
+@keyframes unwind{0%{transform:scale(.28) rotate(-110deg);opacity:1}50%{transform:scale(1) rotate(0);opacity:1}100%{opacity:0;transform:scale(.42) rotate(115deg)}}
+@keyframes reveal{0%{opacity:0;transform:translateY(5px) scale(.2)}100%{opacity:1;transform:scale(1)}}
+.miniParty{grid-template-columns:repeat(3,1fr)}
+.profile .badges{margin:11px auto}.profile .row{margin:12px 0}.profile button{font-size:15px;padding:9px 16px}
+.receipt{margin:12px 0 0;padding:11px;border:1px dashed #daa476;background:#ffe6be91;border-radius:15px;font-size:14px;line-height:1.6;color:#9a5841}
+.receipt b{color:#962e54;font-size:17px}.wished{font-size:14px;color:#865d79}
+.world{padding-inline:7px}.world small{font-size:12px}
+@media(max-width:500px){.worlds{grid-template-columns:repeat(2,1fr)}.profile .row{gap:8px}.profile button{font-size:14px;padding:7px 13px}.weaving p{font-size:14px}#panel{height:100%}}

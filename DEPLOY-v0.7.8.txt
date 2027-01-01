@@ -1,0 +1,4 @@
+《星糰喵：星願奇蹟》v0.7.8
+GitHub Pages：解壓縮後放入原專案根目錄，入口 index.html，保留 game.js、src、assets、credits 及 .nojekyll，Commit & Push。
+維持相同網址以沿用瀏覽器內現有存檔，更新前建議在設定匯出 .mewsave。
+本機：單檔 HTML 是離線試玩版；網站版須用原靜態伺服器或 GitHub Pages，不要直接雙擊 index.html。

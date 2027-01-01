@@ -1,0 +1,53 @@
+/* Keep a visible fallback even in file viewers that omit executable scripts. */
+html:not(.playing) body>:not(#boot){visibility:hidden}
+#boot{position:fixed;inset:0;z-index:1000;overflow:auto;display:grid;place-items:center;padding:22px;color:#ffeacb;
+background:radial-gradient(ellipse at 50% 86%,#9e70a5 0%,#453878 49%,#19193c 95%)}
+#boot article{width:min(385px,100%);text-align:center;margin:auto;line-height:1.65}
+#boot svg{width:104px;display:block;margin:0 auto 18px;filter:drop-shadow(0 8px 16px #ffc06755)}
+#boot .name{font:bold italic 19px Georgia,serif;color:#ffcd84;letter-spacing:.05em}
+#boot h1{font-size:clamp(26px,6vw,32px);margin:4px 0 18px;color:#fff7d3;letter-spacing:.07em}
+#boot p{font-size:16px;line-height:1.8;color:#fff5e4;margin:8px 0}
+#boot #boot-note{font-size:14px;color:#ffebc9}
+#boot a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:10px 24px;border-radius:50px;background:#ffda91;color:#482b42;border:2px solid #fff1bb;box-shadow:0 4px #b1754d;margin:15px 0}
+#boot [hidden],#boot[hidden]{display:none!important}
+#table,.flipper,#fire{touch-action:none;-webkit-touch-callout:none}
+#fire svg,#fire span,#fire small,.flipper>*{pointer-events:none}
+@supports not (height:100dvh){
+ :root{--bar:60px;--foot:78px;--play:calc(100vh - var(--bar) - var(--foot))}
+ #modal{max-height:92vh}
+}
+
+/* The cover illustration leaves its lower third empty for the paper controls. */
+#qiOpening{position:fixed;inset:0;margin:0;border:0;max-width:none;max-height:none;width:100%;height:100%;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overflow:hidden;display:grid;place-items:center;background:#201a36;color:#513048;z-index:9999}
+#qiOpening::backdrop{background:transparent}
+.qiBook{position:relative;width:min(100%,56.25vh);width:min(100%,(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * .5625);aspect-ratio:9/16;container-type:inline-size;background:#ffebcf url('../assets/images/Mewlumi-Qi-Audio-Opening-Cover-v1.png') center/contain no-repeat}
+.qiChoice{position:absolute;inset:65% 3% 2%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.8cqw}
+.qiChoice h1{margin:0;font-size:6.7cqw;letter-spacing:.06em;text-shadow:0 2px #fff6db}
+.qiChoice span{color:#b97434;font-size:.75em}
+.qiChoice p{margin:0;font-size:4cqw;line-height:1.48;font-weight:600}
+.qiChoice>div{display:flex;gap:3cqw;width:93%}
+#qiOpening button{position:relative;flex:1;min-height:max(44px,13cqw);border-radius:44% 55% 45% 50% / 65% 59% 51% 54%;background:linear-gradient(155deg,#fff4d3,#f5cfaa);box-shadow:0 3px #bd855f,0 6px 9px #68394242,inset 0 2px 4px #fff9;font-size:4.8cqw}
+#qiOpening button:after{content:'';position:absolute;inset:4px;border-radius:inherit;border:1.5px dashed currentColor;opacity:.53}
+#qiOpening #qiMusic{background:linear-gradient(160deg,#88648d,#53395d);box-shadow:0 3px #402941,0 6px 10px #56223d59,inset 0 2px 5px #ffffff70;color:#fff1ce}
+#qiOpening #qiSkip{position:absolute;right:3%;top:1.6%;min-height:44px;padding:0 5%;font-size:max(14px,3.8cqw)}
+#qiOpening button:focus:not(:focus-visible){outline:none}
+#qiOpening aside{position:absolute;top:42%;left:5%;width:90%;text-align:center;padding:1em;background:#352943ee;color:#fff1dc;border-radius:1em}
+.qiBook video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .85s}
+.qiBook video.qiPlaying{opacity:1}
+.qiMist{position:absolute;inset:0;display:grid;place-items:center;font-size:7vmin;color:#fffce6;text-shadow:0 0 18px #e59834;pointer-events:none;background:radial-gradient(ellipse at 65% 55%,#ffedcb,#d7bed9 49%,#78648e);opacity:0;transition:opacity .42s}
+.qiTurn .qiMist{opacity:1}
+.qiTurn .qiMist:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#dab584,#fff2da 11%,#ffe8c9 96%,#dfbe9e);transform-origin:left;animation:qiLeaf .88s ease-in-out both}
+@keyframes qiLeaf{from{transform:perspective(1200px) rotateY(-93deg)}50%{transform:rotateY(0)}to{transform:perspective(1200px) rotateY(95deg)}}
+#qiOpening.qiReveal{background:transparent}
+.qiReveal .qiBook{visibility:hidden}
+.qiReveal .qiMist{opacity:0}
+@media(prefers-reduced-motion:reduce){.qiTurn .qiMist:after{animation:none}.qiMist,.qiBook video{transition:none}}
+@media(max-height:480px) and (orientation:landscape){.qiChoice{overflow:auto;justify-content:flex-start}.qiChoice p{font-size:12px}#qiOpening button{font-size:12px}}
+@supports not (width:1cqw){
+ .qiChoice{gap:2vw}
+ .qiChoice h1{font-size:min(6.7vw,3.76vh)}
+ .qiChoice p{font-size:min(4vw,2.25vh)}
+ .qiChoice>div{gap:3vw}
+ #qiOpening button{min-height:44px;font-size:min(4.8vw,2.7vh)}
+ #qiOpening #qiSkip{font-size:14px}
+}
