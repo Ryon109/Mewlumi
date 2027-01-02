@@ -22,7 +22,7 @@ const Fiber=(()=>{
    let best=-Infinity,X=x,Y=y;
    for(let j=0;j<26;j++){
     const a=x+(random()-.5)*64,b=y+(random()-.5)*50;
-    let gap=Math.min(65,...[...s.pegs,...s.bubbles].map(q=>Math.hypot(q.x-a,q.y-b)));
+    let gap=Math.min(65,...[...s.pegs,...s.bubbles,...(s.planet.kind==='portal'?s.planet.zones:[])].map(q=>Math.hypot(q.x-a,q.y-b)));
     let score=gap-.38*Math.hypot(x-a,y-b);
     if(score>best){X=a;Y=b;best=score}
    }

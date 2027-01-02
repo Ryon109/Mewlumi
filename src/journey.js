@@ -1,6 +1,6 @@
 // Qi narrates the storybook routes and the same real game rules used in the engine.
 function routeLinks(){
- return '<div class="routeLinks">'+[['port','星願港','火車與任務'],['home','星願小屋','抱抱與摸摸'],['yarn','毛球工坊','毛絮與編織'],['box','星願箱','旅途來信']].map(([k,n,d])=>btn('<i>'+icon(k)+'</i><b>'+n+'</b><small>'+d+'</small>','go','routeTile'+(k===page?' here':''),k)).join('')+btn('<i>🚂</i><b>星球列車</b><small>搭車去冒險</small>','portTrain','routeTile')+'</div>'
+ return '<div class="routeLinks">'+[['port','星願港','火車與任務'],['home','星願小屋','抱抱與摸摸'],['yarn','編織屋','毛絮與編織'],['box','星願箱','旅途來信']].map(([k,n,d])=>btn('<i>'+icon(k)+'</i><b>'+n+'</b><small>'+d+'</small>','go','routeTile'+(k===page?' here':''),k)).join('')+btn('<i>🚂</i><b>星球列車</b><small>搭車去冒險</small>','portTrain','routeTile')+'</div>'
 }
 function routeHub(){
  popup(title('星願之書','想翻到哪一頁？')+routeLinks()+'<div class="row">'+btn('遊戲設定','settings','pill')+btn('星球圖鑑','planetDex','pill',st.world)+btn('祈的指南','qiBirthSecret','pill')+'</div>'+btn('回到這一頁','close','gold'),'routeBook')
@@ -12,10 +12,10 @@ function qiPortWelcome(){
  qiPanel('這裡是星願港！','想去哪個星球，都從這裡搭車。初願星的站長幫你留下第一份心願，快去看看！注意不要搭到送養的列車喔。','<img class="qiJourneyArt" src="./assets/images/port-train.webp" alt="星願列車">',btn('前往星願列車','portTrain','gold'))
 }
 function portTrainMenu(){
- qiPanel('星願列車・目的地','每一顆星球都有自己的故事。現在先去初願星，其他目的地等解鎖再出發。','<div class="railBoard">'+worlds.map(([n,t,desc],i)=>'<button type="button" class="railTicket '+(i>st.unlocked?'locked':'')+'" data-act="boardTrain" data-v="'+i+'" '+(i>st.unlocked?'disabled':'')+'><span class="railNo">'+String(i+1).padStart(2,'0')+'</span><span><b>'+safe(n)+'</b><small>'+safe(i>st.unlocked?'尚未開放':t)+'</small></span><span>'+ (i>st.unlocked?'🔒':'前往 ›')+'</span></button>').join('')+'</div>',btn('再看看星願港','go','pill','port'))
+ qiPanel('星願列車・目的地','每顆星球有不同機關與毛色。先領初願之子；在初願星單局收成 12 束，解鎖甜夢星，再於甜夢星收成 16 束，解鎖幽光星。','<div class="railBoard">'+worlds.map(([n,t,desc],i)=>'<button type="button" class="railTicket '+(trainStatus(i,st)!=='前往 ›'?'locked':'')+'" data-act="boardTrain" data-v="'+i+'" '+(trainStatus(i,st)!=='前往 ›'?'disabled':'')+'><span class="railNo">'+String(i+1).padStart(2,'0')+'</span><span><b>'+safe(n)+'</b><small>'+safe(i>st.unlocked?'尚未開放':t)+'</small></span><span>'+ safe(trainStatus(i,st))+'</span></button>').join('')+'</div>',btn('再看看星願港','go','pill','port'))
 }
 function boardTrain(index){
- if(!worlds[index]||index>st.unlocked)return toast('這個目的地還沒開放喔。');
+ if(!worlds[index]||trainStatus(index,st)!=='前往 ›')return toast('這個目的地還沒開放喔。');
  if(st.pendingBirth)return toast('先幫剛誕生的星糰喵找個家。');
  if(page==='pin'&&creek.active()&&creek.roundActive())return creek.home('port');
  if(orb){pauseGame();return}
@@ -74,12 +74,12 @@ function resetCommit(){
 function beginFirstWish(){
  if(turning||st.born||st.pending||page!=='pin')return;
  const phrase=$('qiFirstWish')?.value.trim().slice(0,52)||'';
- closeModal(false);turning=true;cancelInputs();const mist=document.createElement('div');mist.className='wishMagic';mist.innerHTML='<span>✦　✧　✦</span><i></i>';document.body.append(mist);fx('glass_001',.52);fx('bookFlip1',.26);
+ closeModal(false);turning=true;queueFirstChildCompanion();cancelInputs();const mist=document.createElement('div');mist.className='wishMagic';mist.innerHTML='<span>✦　✧　✦</span><i></i>';document.body.append(mist);fx('glass_001',.52);fx('bookFlip1',.26);
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- setTimeout(()=>{turning=false;weave(null,phrase);mist.classList.add('leaving');setTimeout(()=>mist.remove(),reduce?40:430)},reduce?20:620)
+ setTimeout(()=>{turning=false;queueFirstChildCompanion();weave(null,phrase);mist.classList.add('leaving');setTimeout(()=>mist.remove(),reduce?40:430)},reduce?20:620)
 }
 function planetTravel(index,arrive){
- if(turning)return;closeModal(false);turning=true;cancelInputs();const layer=document.createElement('div');
+ if(turning)return;closeModal(false);turning=true;queueFirstChildCompanion();cancelInputs();const layer=document.createElement('div');
  layer.className='planetRide';layer.setAttribute('role','status');layer.setAttribute('aria-label','列車前往'+worlds[index][0]);
  const green=index===firstPlanet?'#a7bd75':worlds[index][4];
  layer.style.setProperty('--ridePlanet',green);
@@ -88,5 +88,5 @@ function planetTravel(index,arrive){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  setTimeout(()=>{layer.classList.add('arriving');fx('glass_001',.31)},reduce?20:1140);
  setTimeout(()=>{go('pin');layer.classList.add('leaving')},reduce?50:1840);
- setTimeout(()=>{turning=false;layer.remove();syncFrames();arrive?.()},reduce?110:2450)
+ setTimeout(()=>{turning=false;queueFirstChildCompanion();layer.remove();syncFrames();arrive?.()},reduce?110:2450)
 }

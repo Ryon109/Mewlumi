@@ -134,3 +134,4 @@ body,body :is(button,h1,h2,h3,small,p,b,span,input,select,textarea){font-family:
 #field #companionSkill{width:19%;height:11%;transform:translate(-50%,-50%);border:0;background:transparent;z-index:2;border-radius:50%;touch-action:manipulation}
 #field #companionSkill:focus-visible{outline:2px solid #ffe2a2;outline-offset:2px}
 #field.substage #companionSkill{display:none}
+.firstWish #modal.crease .planet-unlock{background:#f7ddb3;border:1px dashed #af8355;border-radius:12px;color:#654532;padding:8px}

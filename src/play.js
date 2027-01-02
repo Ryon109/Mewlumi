@@ -30,7 +30,7 @@ function updateScore(b){
  }
 }
 function help(){
- if(st.world===firstPlanet)return creek.menu();
+ if(isStoryPlanet(st.world))return creek.menu();
  popup(title('怎麼玩心願彈珠檯？')+'<div class="instructions"><p><b>蓄力發射</b>　按住發射鍵或空白鍵，放開就發射。也能把右側的貓掌往下拉。第一球先用你的心願編織毛線。</p><p><b>接住毛球</b>　按 A、D 或左右方向鍵，也可以點檯面左右兩側或手機上的 L、R。按 W 吹起星願之風，每球兩次。按 P 或 Esc 暫停。</p><p><b>點亮機關</b>　蘑菇影響毛色，綠屋影響花紋，星星影響尾星，月亮影響瞳色，紫屋影響個性。連擊最高五倍分。</p><p><b>星願回擊</b>　撥動擋板彈回毛球，趁球還發著藍光時撞中彩色機關，加 600 分，還能拿一撮星塵毛。每球最多三撮。</p><p><b>星球旅行</b>　單球點亮三種可補一顆球，在最新的星球還能開啟下一站。五種全亮另加 1,500 分。</p><p><b>每一球都有夥伴</b>　落下或提早接住都能誕生。第一隻能抽到全部特徵，之後的毛色、花紋和星色依星球而定。小屋同住上限三隻。</p></div>'+btn(orb?'繼續遊戲':'知道了','close','gold'))
 }
 function pauseGame(){

@@ -86,3 +86,10 @@
 ## v0.8.0 素材
 - assets/images/starwish-mailbox.webp：星願箱背景，使用者同意的一張原創圖片生成，已投入正式頁面。
 - credits/Noto-Serif-Subtitle-OFL.txt：繁體明朝字幕字型授權；子集資料嵌入 src/boot.css。
+
+## v0.8.1 星球與港口資產
+- `assets/images/sweet-dream.webp`：原創 AI 生成 9:16 羊毛氈蜜糖丘陵背景，裁成遊戲 WebP，甜夢星按需讀取；無角色、UI 或外部素材。
+- `assets/images/mission-travel-basket.webp`：原創 AI 生成透明旅籃，委託籃前後層及港口自由出遊入口共用。
+- `assets/images/port-notice.svg`、`assets/images/port-mailbox.svg`：原創程序 SVG 剪紙公告板、郵箱，星願港路線入口。
+- 幽光星：`src/creek-art.js` 程序描繪，沿用既有羊毛氈圖集；無新增圖檔與外部授權。
+- `assets/images/sendoff/adoption.gif` 及 `adoption-still.webp`：沿用 v0.8.0 原送養動畫/靜態備援，擴大至出遊與日常拜訪。

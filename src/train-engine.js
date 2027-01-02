@@ -63,6 +63,7 @@ function spawnBubble(s,initial=false){
   const x=clamp(o.x+(s.rand()-.5)*130,24,W-24),y=clamp(o.y+(s.rand()-.5)*130,123,566);
   const c=s.rand()<.55?o.c:Math.floor(s.rand()*5);
   if(s.loom&&(y<161||y>516||(x<99&&y>298)||(x>325&&y>238&&y<426)))continue;
+  if(s.planet.kind==='portal'&&s.planet.zones.some(z=>len(x-z.x,y-z.y)<z.r+15))continue;
   if(s.pegs.some(q=>len(q.x-x,q.y-y)<q.r+14)||s.bubbles.some(q=>len(q.x-x,q.y-y)<27))continue;
   p={x,y,baseX:x,baseY:y,c,phase:s.rand()*6.28,r:s.loom?15:12};origin=o;break;
  }

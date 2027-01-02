@@ -1,6 +1,6 @@
 // A visual companion only: derives identity from the canonical protected cat.
 let firstChildCompanionFrame=0,firstChildCompanionRoot=null,firstChildCompanionObserver=null;
-let firstChildCompanionSignature='',firstChildSpriteKey='',firstChildResident=null;
+let firstChildArrivalTimer=0,firstChildArrivalRoute='',firstChildArrivalReady='',firstChildCompanionSignature='',firstChildSpriteKey='',firstChildResident=null;
 function queueFirstChildCompanion(){
  if(!firstChildCompanionObserver){
   firstChildCompanionObserver=new MutationObserver(queueFirstChildCompanion);
@@ -15,28 +15,43 @@ function queueFirstChildCompanion(){
 }
 function updateFirstChildCompanion(){
  const c=[...st.home,...st.port].find(isFirstChild);
- const blocked=!c||missionIsAway(c.id,st)||st.pendingBirth||document.hidden||$('qiOpening')||q('.planetRide');
- // The 3D room and actual in-field follower are authoritative seats.
+ const blocked=!c||missionIsAway(c.id,st)||st.pendingBirth||document.hidden||$('qiOpening')||q('.planetRide')||turning;
  const modalOpen=!$('cover').hidden;
  const fieldSelected=page==='pin'&&creek.active()&&creek.followerId()===c?.id;
- const resident=page==='port'&&!modalOpen&&c?[...document.querySelectorAll('.portGarden .portCat')].find(el=>el.dataset.v===String(c.id)):null;
- const portraitInModal=modalOpen&&$('modal').dataset.profileCat===String(c?.id);
+ const resident=page==='port'&&c?[...document.querySelectorAll('.portGarden .portCat')].find(el=>el.dataset.v===String(c.id)):null;
  const actual3D=window.mewRoom?.roster?.some(x=>x.id===c?.id);
- const hide=blocked||page==='home'||fieldSelected||actual3D||portraitInModal;
- const route=page+'|'+(modalOpen?$('modal').className+'|'+($('modal').querySelector('h2')?.textContent||''):'');
+ const hide=!c||missionIsAway(c.id,st)||st.pendingBirth||page==='home'||fieldSelected||actual3D;
+ const route=page+'|'+(page==='pin'?st.world:'')+'|'+(c?.id||'');
+ const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?0:300;
  if(firstChildResident!==resident){
-  firstChildResident?.classList.remove('firstchild-arrival');
+  firstChildResident?.classList.remove('firstchild-arrival','firstchild-pending');
   firstChildResident=resident;
-  if(resident&&!hide)resident.classList.add('firstchild-arrival');
+  if(resident&&!hide){resident.classList.add('firstchild-pending');firstChildArrivalReady=''}
  }
- if(hide||resident){
+ if(blocked||hide){
+  clearTimeout(firstChildArrivalTimer);firstChildArrivalTimer=0;firstChildArrivalRoute='';firstChildArrivalReady='';
   if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;
-  firstChildCompanionSignature=resident&&!hide?'resident:'+route:'';
+  if(resident&&!hide)resident.classList.add('firstchild-pending');
+  firstChildCompanionSignature='';
+  if(blocked&&!hide&&(turning||q('.planetRide')||$('qiOpening'))){firstChildArrivalTimer=setTimeout(queueFirstChildCompanion,100)}
   return
  }
+ if(firstChildArrivalRoute!==route){clearTimeout(firstChildArrivalTimer);firstChildArrivalTimer=0;firstChildArrivalRoute=route;firstChildArrivalReady=''}
+ if(firstChildArrivalReady!==route){
+  if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;
+  if(resident)resident.classList.add('firstchild-pending');
+  if(!firstChildArrivalTimer)firstChildArrivalTimer=setTimeout(()=>{firstChildArrivalTimer=0;firstChildArrivalReady=route;queueFirstChildCompanion()},wait);
+  return
+ }
+ if(resident){
+  if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;
+  if(resident.classList.contains('firstchild-pending')){resident.classList.remove('firstchild-pending','firstchild-arrival');void resident.offsetWidth;resident.classList.add('firstchild-arrival');setTimeout(()=>resident.classList.remove('firstchild-arrival'),850)}
+  return
+ }
+ if(modalOpen){if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;return}
  if(!firstChildCompanionRoot){
   const el=document.createElement('aside');el.id='firstChildCompanion';el.setAttribute('aria-hidden','true');
-  el.innerHTML='<div class="fcPortal"></div><div class="fcCat"><img class="fcOpen" alt=""><img class="fcBlink" alt=""><img class="fcWag" alt=""><span class="fcSleep">z z</span></div><span class="fcSpark">✦</span>';
+  el.innerHTML='<div class="fcPlatform"></div><div class="fcContact"></div><div class="fcPortal"></div><div class="fcCat"><img class="fcOpen" alt=""><img class="fcBlink" alt=""><img class="fcWag" alt=""><span class="fcSleep">z z</span></div><span class="fcSpark">✦</span>';
   document.body.append(el);firstChildCompanionRoot=el
  }
  const el=firstChildCompanionRoot,key=JSON.stringify([c.id,c.o]);
@@ -46,21 +61,23 @@ function updateFirstChildCompanion(){
   el.querySelector('.fcWag').src=portSprite(c,false,true);
   firstChildSpriteKey=key
  }
- let anchor='page',left='',top='',size='';
- if(modalOpen){
-  const r=$('modal').getBoundingClientRect();
-  anchor='modal';left=Math.round(r.left+5)+'px';top=Math.round(r.top+2)+'px';size='34px'
- }else if(page==='pin'){
+ let anchor='page',left='',top='',size='42px';
+ if(page==='pin'){
   anchor='field';
-  if(creek.active()){
-   const l=$('threadBag').getBoundingClientRect(),r=$('rest').getBoundingClientRect();
-   const board=$('field').getBoundingClientRect(),space=l.top;
-   // The illustrated timer occupies the center-right gap; use the foliage above the HUD.
-   if(l.width&&r.width&&space>=20){size=Math.min(34,space-2)+'px';left=Math.round(board.left+(board.width-parseFloat(size))/2)+'px';top=Math.round(l.top-parseFloat(size)-1)+'px'}
-   else{el.hidden=true;firstChildCompanionSignature='';return}
-  }else{
-   const board=$('game').getBoundingClientRect();left=Math.round(board.left+6)+'px';top=Math.round(board.top+3)+'px';size='36px'
-  }
+  const board=$('field').getBoundingClientRect(),game=$('game').getBoundingClientRect(),r=creek.active()?board:game;
+  if(!r.width||!r.height){el.hidden=true;return}
+  // Stand on the low side bank, clear of the center companion controls and timer.
+  const dimension=Math.min(42,Math.max(30,r.width*.105));
+  size=dimension+'px';left=Math.round(r.right-dimension-6)+'px';top=Math.round(r.bottom-dimension-5)+'px'
+ }else if(page==='port'){
+  const r=$('panel').getBoundingClientRect(),dimension=42;
+  size=dimension+'px';left=Math.round(r.left+r.width*.08)+'px';top=Math.round(r.top+r.height*.75-dimension)+'px';
+ }else if(page==='box'&&q('.missionPaper')){
+  const r=q('.missionPaper').getBoundingClientRect(),dimension=40;size=dimension+'px';
+  left=Math.round(r.right-dimension-9)+'px';top=Math.round(Math.max(70,r.top-dimension-9))+'px'
+ }else{
+  const r=$('panel').getBoundingClientRect(),dimension=40;
+  left=Math.round(r.right-dimension-8)+'px';top=Math.round(r.bottom-dimension-9)+'px';size=dimension+'px';
  }
  el.dataset.anchor=anchor;el.style.left=left;el.style.top=top;el.style.setProperty('--fcSize',size);
  el.hidden=false;

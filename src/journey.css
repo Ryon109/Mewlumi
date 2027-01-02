@@ -99,3 +99,7 @@ input[type=hidden]{display:none!important}
  }
  @media(prefers-reduced-motion:reduce){.portSky .portTrainEntry,.planetRide .rideTrain{animation:none}}
 }
+.railTicket{grid-template-columns:30px minmax(0,1fr) minmax(72px,40%);gap:8px}
+.railTicket>span:last-child{text-align:right;font-size:12px;overflow-wrap:anywhere;line-height:1.35}
+.railTicket.locked{opacity:1;background:#e7dfcd;color:#76645d}
+.railTicket.locked>span:last-child{color:#785a51}

@@ -22,3 +22,58 @@
 #panel .missionInbox .title{background:transparent}
 #panel .missionInbox .missionLetters{background:#fff5e76e;border-radius:13px;padding:8px}
 @media(min-width:650px){#panel:has(.missionInbox){max-width:540px}}
+/* Keep the original mailbox scene above a real opaque paper letter. */
+#panel .missionInbox{padding:clamp(165px,62vw,330px) 12px 22px}
+#panel .missionInbox .missionPaper{background:repeating-linear-gradient(4deg,#fff4df 0,#fff4df 5px,#fdf0d9 6px,#fff4df 7px);color:#513b32;border:1px solid #b88c61;border-radius:14px 18px 13px 20px;box-shadow:0 4px 0 #a57b57,0 7px 18px #3b26394f;outline:1px dashed #cb9b6e;outline-offset:-6px;padding:16px 12px 18px}
+#panel .missionInbox .missionPaper :is(h2,h3,p,small,b){color:#513b32;text-shadow:none;overflow-wrap:anywhere}
+#panel .missionInbox .missionPaper .missionLetters{background:#f3dfbf}
+#panel .missionInbox .missionPaper>button{margin:3px}
+@media(max-width:355px){#panel .missionInbox{padding-inline:8px}#panel .missionInbox .missionPaper{padding:15px 10px}}
+/* Travel basket: one original transparent illustration, composited behind and
+   in front of each actual cat portrait. The interactive hit area stays unchanged. */
+#missionBasket.missionBasket{
+  position:relative; display:block; width:93%; max-width:360px;
+  height:auto; min-height:0; aspect-ratio:860/391;
+  margin:12px auto 20px; isolation:isolate; overflow:visible;
+}
+#missionBasket .missionBasketBack,
+#missionBasket::after {
+  position:absolute; inset:0; border:0; border-radius:0; box-shadow:none;
+  background:transparent url('../assets/images/mission-travel-basket.webp') center/100% 100% no-repeat;
+  pointer-events:none;
+}
+#missionBasket .missionBasketBack{z-index:1}
+#missionBasket::after{
+  content:""; z-index:3;
+  clip-path:polygon(0% 57%,7% 62%,20% 66%,36% 67%,53% 67%,67% 66%,80% 62%,94% 59%,100% 57%,100% 100%,0% 100%);
+}
+#missionBasket .missionBasketInside{
+  position:absolute; left:15%; right:15%; bottom:30%; height:66%; min-height:0;
+  display:flex; align-items:flex-end; justify-content:center; gap:2%;
+  width:auto; padding:0; background:none; border-radius:0; z-index:2;
+}
+#missionBasket .missionBasketInside button{
+  display:grid; place-items:end center; flex:0 1 45%; min-width:0;
+  height:100%; background:none; border:0; box-shadow:none; padding:0;
+  touch-action:manipulation;
+}
+#missionBasket .missionBasketInside button img{
+  display:block; width:auto; height:auto; max-width:100%; max-height:100%;
+  object-fit:contain;
+}
+#missionBasket .missionBasketInside span{
+  box-sizing:border-box; max-width:90%; margin:0 0 8%; padding:5px 10px;
+  color:#51354d; background:#fff3dadd; font-size:12px; font-weight:bold;
+  border-radius:12px; box-shadow:0 1px 6px #62446d30; text-align:center;
+}
+#missionBasket .missionBasketFront{
+  position:absolute; bottom:-9px; left:50%; transform:translateX(-50%);
+  z-index:4; width:auto; padding:4px 13px; white-space:nowrap;
+  font-size:12px; line-height:1.4; color:#654432;
+  border:1px solid #bd9b68; border-radius:999px; background:#fff0d1;
+  text-shadow:none; box-shadow:0 2px 5px #71452d33; pointer-events:none;
+}
+@media(max-width:760px) and (orientation:portrait){
+  .missionModal:has(#missionCats) #missionBasket.missionBasket{min-height:0;margin:8px auto 16px}
+  .missionModal:has(#missionCats) #missionBasket .missionBasketInside{min-height:0}
+}

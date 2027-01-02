@@ -11,7 +11,20 @@ const stars=["櫻花粉","星海青","夢境紫","晨曦金","珊瑚橘"];
 const starCols=["#f48fb1","#4dd0e1","#b388ff","#ffd54f","#ff8a65"];
 const themes=[["經典原色","#fff4e3","#dc883e","#3b292b"],["日曬麥芽","#fff1cc","#eeac51","#865432"],["烏龍拿鐵","#f6ddbe","#b9764f","#633d38"],["栗子可可","#ecb672","#955338","#40252c"],["薰衣草","#e6dcfe","#b7a0dd","#665781"],["黑糖珍珠","#faebd9","#ae9185","#392e37"],["玄米抹茶","#eff1d0","#afbd77","#516d56"],["桑葚牛奶","#ffe4df","#e493af","#834b70"],["蜜桃烏龍","#fff1d9","#ffb397","#b96848"],["薄荷冰沙","#dff8ed","#82c5bb","#386776"],["琥珀蜂蜜","#ffeea7","#e8a038","#874320"],["夜航星海","#b2dafa","#6375a4","#303c5b"],["莓果奶霜","#ffebf7","#eda2c1","#a74664"],["暖灰銀杏","#e9e2d6","#9eabb6","#4c535f"],["焦糖海鹽","#e5f1f1","#d99a68","#476071"],["煙燻玫瑰","#f6d5ca","#ba8592","#66485e"],["海邊日落","#ffe6b1","#f09274","#566399"],["丁香檸檬","#fff2bd","#c2a0d7","#70527b"],["雪松湖畔","#cbe9e1","#779f92","#365160"],["巧克力香蕉","#fff3ac","#cf9061","#644036"],["糖霜芋泥","#f9e8f8","#cdafd2","#725b91"],["覆盆子茶","#f9cab8","#ca616c","#623046"],["孔雀藍莓","#c0e5eb","#65a4bc","#454476"],["藍莓檸檬","#feebbc","#92b7da","#545981"],["奶油蘇打","#f5ebd7","#84cccd","#c37965"]];
 const prints=["無斑","圓斑","雲朵斑","豹紋","愛心斑","小花斑"];
-const worlds=[["初願星","星光溪谷","淳樸的綠色田園星球。發射星梭，集滿 100 束生活纖維織成一球。","#344a3a","#86a16c","#e3c794"],["甜夢星","蜜糖丘陵","碰到軟糖蘑菇，毛球會慢下來。","#512c6a","#d96ea4","#ffc996"],["幽光星","螢火森林","穿過紫色月門，移到另一側。","#112958","#238693","#9ee4b7"],["雪眠星","雲朵港口","阻力小，擋板的回擊更有力。","#192f69","#628ecb","#abe9f9"],["幻願星","流星山谷","星雨倒流時，重力會反轉。","#311b62","#8260b8","#f3a8cd"],["奇蹟星","水晶峰","撞到彩色機關會點亮兩種特徵。","#502761","#bb547e","#ffc773"]];
+const worlds=[["初願星","星光溪谷","淳樸的綠色田園星球。發射星梭，集滿 100 束生活纖維織成一球。","#344a3a","#86a16c","#e3c794"],["甜夢星","蜜糖丘陵","蜜糖丘陵的棉糖雲讓星梭變慢，更有時間畫線。特產：星蜜糖與莓果奶霜。","#512c6a","#d96ea4","#ffc996"],["幽光星","螢火森林","螢火森林的雙向月門會將星梭傳送至另一端。特產：月露花與螢光毛絮。","#112958","#238693","#9ee4b7"],["雪眠星","雲朵港口","阻力小，擋板的回擊更有力。","#192f69","#628ecb","#abe9f9"],["幻願星","流星山谷","星雨倒流時，重力會反轉。","#311b62","#8260b8","#f3a8cd"],["奇蹟星","水晶峰","撞到彩色機關會點亮兩種特徵。","#502761","#bb547e","#ffc773"]];
+const isStoryPlanet=i=>Number.isInteger(i)&&i>=0&&i<=2;
+const planetUnlockGoal=[12,16];
+function harvestPlanetProgress(state,index,total){
+ if(!isStoryPlanet(index)||!Number.isInteger(total)||total<0||total>30)return false;
+ state.bests[index]=Math.max(state.bests[index]||0,total);
+ if(state.born>0&&index===state.unlocked&&index<2&&total>=planetUnlockGoal[index]){state.unlocked=index+1;return true}return false
+}
+function trainStatus(index,state){
+ if(index<=state.unlocked&&state.born>0||index===0)return "前往 ›";
+ if(index>2)return "未開放";
+ if(!state.born)return "先領初願之子";
+ return "前一站單局收成 "+planetUnlockGoal[index-1]+" 束";
+}
 const pools=[{"coats":[0,1,2,3],"colors":[0,1,2,5,8,10],"prints":[0,1,2],"stars":[0,3,4]},{"coats":[0,1,3,7],"colors":[1,7,8,12,19,20],"prints":[0,1,4],"stars":[0,2,4]},{"coats":[2,4,6,8],"colors":[4,6,9,11,18,22],"prints":[1,3,5],"stars":[1,2,3]},{"coats":[0,2,5,6],"colors":[0,9,11,13,14,18],"prints":[0,1,2,5],"stars":[1,2,3]},{"coats":[1,4,5,8],"colors":[3,4,5,15,16,21],"prints":[1,2,3,4],"stars":[0,2,4]},{"coats":[1,3,5,6,7,8],"colors":[6,10,12,17,19,20,22,23,24],"prints":[2,3,4,5],"stars":[0,1,3,4]}];
 
 
@@ -1885,10 +1898,10 @@ let turning=false;
 function turnRoute(k,after=null){
  if(turning||!navItems.some(x=>x[0]===k))return;if(k===page){if(!$('cover').hidden)closeModal();after?.();return}if(st.pendingBirth&&k!=='pin')return;if(orb){pauseGame();return}
  if(page==='pin'&&k!=='pin'&&creek.active()&&creek.roundActive())return creek.home(k);
- closeModal(false);cancelInputs();turning=true;const leaf=$('leafTurn');leaf.classList.add('turning');fx('bookFlip1',.42);
+ closeModal(false);cancelInputs();turning=true;queueFirstChildCompanion();const leaf=$('leafTurn');leaf.classList.add('turning');fx('bookFlip1',.42);
  const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:380;
  setTimeout(()=>{go(k);leaf.classList.add('turned')},ms);
- setTimeout(()=>{turning=false;leaf.className='';syncFrames();after?.()},ms*2+30)
+ setTimeout(()=>{turning=false;queueFirstChildCompanion();leaf.className='';syncFrames();after?.()},ms*2+30)
 }
 function turnHome(confirm=false,target='port'){
  if(turning||page!=='pin'||st.pendingBirth||!navItems.some(x=>x[0]===target))return;
@@ -1896,12 +1909,12 @@ function turnHome(confirm=false,target='port'){
   popup(title('翻頁回星願港？','本局會結束，已收纖維保留，投入不退回。')+'<div class="row">'+btn('繼續玩','close','pill')+btn('收梭回星願港','leave','gold')+'</div>','weft');return
  }
  if(orb)settle();
- closeModal();cancelInputs();turning=true;
+ closeModal();cancelInputs();turning=true;queueFirstChildCompanion();
  const leaf=$('leafTurn');
  leaf.classList.add('turning');fx('bookFlip1',.48);
  const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:380;
  setTimeout(()=>{go(target);leaf.classList.add('turned')},ms);
- setTimeout(()=>{turning=false;leaf.className=''},ms*2+30)
+ setTimeout(()=>{turning=false;queueFirstChildCompanion();leaf.className=''},ms*2+30)
 }
 
 
@@ -2348,7 +2361,7 @@ function missionRedeemPlan(value,npc){
  book.stamps[npc]-=3;book.plans.push(npc);return {...value,missionBook:book}
 }
 
-const empty=()=>({v:1,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
+const empty=()=>({v:1,planetProgress:true,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bounded=(x,max)=>Math.max(0,Math.min(max,Math.floor(Number(x)||0)));
 function newCat(o){
@@ -2373,7 +2386,10 @@ function parseSave(d){
  let ids=[...a.port,...a.home,...(a.pending?[a.pending]:[])].map(c=>c.id);if(a.shuttle.birthCat)ids.push(a.shuttle.birthCat.id);if(new Set(ids).size!==ids.length)throw Error('duplicate');
  for(let [k,m] of Object.entries({fluff:99,balls:99,boxes:1e7,born:1e9,world:5,accrue:Date.now(),seen:511,seenColors:33554431,seenPrints:63,stamp:1e15,book:1}))a[k]=bounded(d[k],m);
  a.bests=worlds.map((_,i)=>bounded(d.bests?.[i],1e9));
- a.unlocked=Math.max(Math.min(5,a.boxes),bounded(d.unlocked,5));
+ a.unlocked=bounded(d.unlocked,5);
+ if(d.unlocked==null)a.unlocked=Math.min(5,a.boxes);
+ if(!d.planetProgress){a.bests[0]=Math.max(a.bests[0],a.shuttle.best||0);if(a.born&&a.shuttle.best>=planetUnlockGoal[0])a.unlocked=Math.max(a.unlocked,1)}
+ a.planetProgress=true;
  a.firstWish=typeof d.firstWish==='string'?d.firstWish.slice(0,52):'';
  a.world=Math.min(a.unlocked,a.world);a.magic=d.magic===true;
  if(d.infused)a.infused=sanitize(d.infused);
@@ -2472,7 +2488,7 @@ function move(id,toHome){
 }
 function sendBox(ids){
  if(new Set(ids).size!==5||ids.length!==5||!st.balls||ids.some(id=>!st.port.find(c=>c.id===id)||isFirstChild(findCat(id))||missionIsAway(id,st)))return false;
- st.port=st.port.filter(c=>!ids.includes(c.id));st.boxes++;st.unlocked=Math.max(st.unlocked,Math.min(5,st.boxes));st.balls=Math.min(99,st.balls+7);save();return true
+ st.port=st.port.filter(c=>!ids.includes(c.id));st.boxes++;st.balls=Math.min(99,st.balls+7);save();return true
 }
 function encodeGift(c,msg){
  let buf=new TextEncoder().encode(JSON.stringify([1,c.id,c.name,c.nature,Object.keys(base).map(k=>c.o[k]),msg,c.o.wish??null]));
@@ -2499,7 +2515,7 @@ function download(name,data,type){
 
 function replenishTestStock(){
  if(!TEST_BUILD)return;
- if(st.pending||st.shuttle.birthCat||orb||page==='pin'&&st.world===firstPlanet&&!creek.canRestock())return toast('先完成本局或目前的編織，再補給喔。');
+ if(st.pending||st.shuttle.birthCat||orb||page==='pin'&&isStoryPlanet(st.world)&&!creek.canRestock())return toast('先完成本局或目前的編織，再補給喔。');
  const stock=testStockBasket(),shuttle={...st.shuttle,loose:stock.loose,yarn:stock.yarn};
  delete shuttle.birthSeed;delete shuttle.birthCat;const next={...st,shuttle,testMode:true};
  if(!commitSave(next))return toast('補給沒有儲存，原進度保留。');
@@ -2643,7 +2659,7 @@ function portGardenMarkup(cats,total=cats.length,away=0,defer=false){
  '<div class="portResidents" role="group" aria-label="在庭園等候的星糰喵">'+slots+'</div>'+
  '<img class="portBoxLip" src="./assets/images/port-box-lip.webp" alt="" aria-hidden="true" '+(residents.some(v=>v.motion==='box')?'':'hidden')+'> '+
  (!residents.length?'<div class="portEmpty"><h3>'+(away?'小旅人正在出遊':'庭園正在等第一位小旅人')+'</h3><p>'+(away?'牠們很快就會回到星願港。':'等你編織出新的星糰喵，牠就會在這裡生活。')+'</p>'+(away?jump('查看旅途','box','portLeaf'):'<small>✦ 點背景的星願列車出發</small>')+'</div>':'')+
- '<div class="portGardenFoot">'+btn('委託公告欄','missionBoard','portLeaf')+btn('自由出遊','missionDetail','portLeaf outingLeaf','outing|outing')+jump('星願箱','box','portLeaf')+'</div></section>'
+ '<div class="portGardenFoot">'+btn('<img src="./assets/images/port-notice.svg" alt=""><span>委託公告欄</span>','missionBoard','portLeaf sceneProp')+btn('<img src="./assets/images/mission-travel-basket.webp" alt=""><span>自由出遊</span>','missionDetail','portLeaf sceneProp outingLeaf','outing|outing')+jump('<img src="./assets/images/port-mailbox.svg" alt=""><span>星願箱</span>','box','portLeaf sceneProp')+'</div></section>'
 }
 // Connected safe spots around paths, beds and wooden platforms. Cats travel briefly
 // between unoccupied neighbours without inventing or mutating any saved characters.
@@ -2761,7 +2777,7 @@ const jump=(title,key,cl='')=>btn(title,'go',cl,key);
 const title=(h,s='')=>'<div class="title"><h2>'+h+'</h2><p>'+s+'</p></div>';
 function toast(s,ms=2000){clearTimeout(toastTime);$('alert').textContent=s;$('alert').classList.add('up');toastTime=setTimeout(()=>$('alert').classList.remove('up'),ms)}
 function hud(){
- const onField=page==='pin'&&st.world===firstPlanet;
+ const onField=page==='pin'&&isStoryPlanet(st.world);
  document.body.classList.toggle('firstWish',onField);document.body.dataset.page=page;
  if(onField)$('resources').replaceChildren();
  else $('resources').innerHTML=[['yarn',st.balls,'星塵毛球','yarn'],['fluff',st.fluff,'星塵毛','yarn'],['gem',st.boxes,'星願碎片','map']].map(([i,n,h,k])=>'<button title="'+h+'" data-act="'+(k==='map'?'map':'go')+'" data-v="'+k+'">'+icon(i)+'<span>'+h+'</span><b>'+n+'</b></button>').join('');
@@ -2780,10 +2796,10 @@ function closeModal(resume=true){
 function go(k){
  if(st.pendingBirth&&k!=='pin')return;
  if(orb){pauseGame();return}
- if(k==='pin'&&st.world===firstPlanet)creek.visit();
+ if(k==='pin'&&isStoryPlanet(st.world))creek.visit();
  closeModal(false);stopRoom();stopPortMotion();cancelInputs();page=k;setMusicScene(k);$('panel').hidden=k==='pin';$('game').hidden=k!=='pin';$('panel').innerHTML='';$('panel').scrollTop=0;
  hud();
- if(k==='pin'&&st.world===firstPlanet)creek.resize();
+ if(k==='pin'&&isStoryPlanet(st.world))creek.resize();
  else if(k==='pin'){sizeTable();paintBoard(st.world);renderBoard(0)}
  else if(k==='home')home();
  else if(k==='port')port();
@@ -3015,8 +3031,8 @@ function missionGrabMove(e){const d=missionDrag;if(!d||d.p!==e.pointerId)return;
 function missionCancelGrab(){missionDrag?.ghost?.remove();missionDrag=null}
 function missionDrop(e){const d=missionDrag;if(!d)return;const z=$('missionBasket')?.getBoundingClientRect(),dragged=!!d.ghost;missionCancelGrab();if(dragged){if(z&&e.clientX>=z.left&&e.clientX<=z.right&&e.clientY>=z.top&&e.clientY<=z.bottom)missionChoose(d.id);missionIgnoreClick=Date.now()+300;e.preventDefault()}}
 function missionConfirm(){const d=missionDraft;if(!d)return;if(!missionSelectValid(st,d.npc,d.kind,d.ids,Date.now()))return toast(d.kind==='outing'?'請選擇今天尚未出遊的夥伴。':'請選擇符合委託需求的星糰喵。');d.blessing=$('missionBlessing')?.value.trim()||'一路星光相伴！';const n=missionNpc(d.npc);popup(title('星願列車準備好了',d.kind==='main'?'這次是永久送養，星糰喵會和 '+n.name+' 一起生活，不會回到港口。':d.kind==='outing'?'牠會在 90 秒後回到原本的小屋或庭園，並寄來旅途明信片。':'牠會在 90 秒後回到星願港，並送來明信片。')+'<div class="missionChosen">'+d.ids.map(id=>{const c=findCat(id);return portrait(c.o,116)+' '+safe(c.name)}).join('')+'</div><div class="row">'+btn('再想一下','missionDetail','pill',d.npc+'|'+d.kind)+btn(d.kind==='main'?'確認永久送養':'一起去探險','missionDispatch','gold')+'</div>','missionModal')}
-function missionDispatch(){const d=missionDraft;if(!d)return;const leavingHome=d.kind==='outing'&&st.home.some(c=>d.ids.includes(c.id));if(leavingHome)collect();const next=missionDepart(st,d.npc,d.kind,d.ids,d.blessing);if(next&&leavingHome)next.accrue=Date.now();if(!missionCommit(next))return toast('尚未成功安排出發，原進度已保留。');const a=next.missionBook.active.at(-1);missionDraft=null;if(page==='home'&&(a.kind==='outing'||a.cats.some(isFirstChild))){stopRoom();home()}if(page==='port')renderPortGarden();fx('confirmation_002',.55);popup(title('列車出發！','下一封信，有牠的故事。')+(a.kind==='main'?'<div class="missionAdoptionFilm"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./assets/images/sendoff/adoption-still.webp"><img src="./assets/images/sendoff/adoption.gif" alt="星願港送養繪本：道別、星願列車與遠行"></picture></div><div class="missionSendoffCats">'+a.cats.map(c=>portrait(c.o,66)+'<small>'+safe(c.name)+'</small>').join('')+'</div>':'<div class="missionDeparture"><img src="./assets/images/port-train.webp" alt=""><div>'+a.cats.map(c=>portrait(c.o,90)).join('')+'</div></div>')+'<p>預計 '+missionClock(a.dueAt)+' 後抵達。離開遊戲也會繼續旅行。</p>'+(leavingHome?jump('回星願小屋','home','gold'):jump('回星願港','port','gold')),'missionModal')}
-function missionInbox(refresh=true){if(refresh)missionRefresh(false);const book=missionBook();$('panel').innerHTML='<section class="missionInbox">'+title('星願箱','一張明信片，就是一段星光旅程。')+'<p>主線 '+book.mainDone.length+'/5　｜　印章 '+Object.values(book.stamps).reduce((a,b)=>a+b,0)+' 枚</p>'+btn('自由出遊','missionDetail','gold','outing|outing')+btn('接新的委託','missionBoard','pill')+(book.mainDone.length===5?'<p>✦ 已取得下一章通行資格，新星球尚待開放。</p>':'')+'<div class="missionStampRow">'+MISSION_NPCS.map(n=>'<span>'+safe(n.place)+' '+(book.stamps[n.id]||0)+'枚'+(book.mainDone.includes(n.id)?' · '+n.souvenir:'')+'</span>').join('')+'</div><h3>星願列車</h3>'+ (book.active.map(a=>'<p>'+safe(missionNpc(a.npc).name)+' ・ '+a.cats.map(c=>safe(c.name)).join('、')+'　<span data-mission-clock="'+a.dueAt+'">'+missionClock(a.dueAt)+'</span></p>').join('')||'<p>今天沒有正在旅行的星糰喵。</p>')+'<h3>旅途明信片</h3><div class="missionLetters">'+book.cards.slice().reverse().map(r=>btn('<img src="'+missionArt[r.missionId]+'" alt=""><b>'+safe(missionTemporary(r.kind)?missionAdventure(r).place:missionNpc(r.missionId).title)+'</b><small>'+(r.read?'已讀':'✦ 新來信')+' · '+safe(r.cats.map(c=>c.name).join('、'))+'</small>','missionLetter','missionLetter',r.deliveryId)).join('')+'</div><p>印章兌換商品未開放；保留五封主線與最近 25 封日常與自由出遊明信片，可自行下載收藏。</p></section>'}
+function missionDispatch(){const d=missionDraft;if(!d)return;const leavingHome=d.kind==='outing'&&st.home.some(c=>d.ids.includes(c.id));if(leavingHome)collect();const next=missionDepart(st,d.npc,d.kind,d.ids,d.blessing);if(next&&leavingHome)next.accrue=Date.now();if(!missionCommit(next))return toast('尚未成功安排出發，原進度已保留。');const a=next.missionBook.active.at(-1);missionDraft=null;if(page==='home'&&(a.kind==='outing'||a.cats.some(isFirstChild))){stopRoom();home()}if(page==='port')renderPortGarden();fx('confirmation_002',.55);popup(title('列車出發！','下一封信，有牠的故事。')+'<div class="missionAdoptionFilm"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./assets/images/sendoff/adoption-still.webp"><img src="./assets/images/sendoff/adoption.gif" alt="星願港繪本：星願列車與遠行" onerror="this.onerror=null;this.src=\'./assets/images/sendoff/adoption-still.webp\'"></picture></div><div class="missionSendoffCats">'+a.cats.map(c=>portrait(c.o,66)+'<small>'+safe(c.name)+'</small>').join('')+'</div><p>'+(a.kind==='main'?'帶著你的祝福，前往新的家。':'只是出遊喔！牠還會回到原來的家。')+'</p>'+'<p>預計 '+missionClock(a.dueAt)+' 後抵達。離開遊戲也會繼續旅行。</p>'+(leavingHome?jump('回星願小屋','home','gold'):jump('回星願港','port','gold')),'missionModal')}
+function missionInbox(refresh=true){if(refresh)missionRefresh(false);const book=missionBook();$('panel').innerHTML='<section class="missionInbox"><div class="missionPaper">'+title('星願箱','一張明信片，就是一段星光旅程。')+'<p>主線 '+book.mainDone.length+'/5　｜　印章 '+Object.values(book.stamps).reduce((a,b)=>a+b,0)+' 枚</p>'+btn('自由出遊','missionDetail','gold','outing|outing')+btn('接新的委託','missionBoard','pill')+(book.mainDone.length===5?'<p>✦ 五個溫柔心願已完成！下一站到星願列車查看解鎖條件。</p>':'')+'<div class="missionStampRow">'+MISSION_NPCS.map(n=>'<span>'+safe(n.place)+' '+(book.stamps[n.id]||0)+'枚'+(book.mainDone.includes(n.id)?' · '+n.souvenir:'')+'</span>').join('')+'</div><h3>星願列車</h3>'+ (book.active.map(a=>'<p>'+safe(missionNpc(a.npc).name)+' ・ '+a.cats.map(c=>safe(c.name)).join('、')+'　<span data-mission-clock="'+a.dueAt+'">'+missionClock(a.dueAt)+'</span></p>').join('')||'<p>今天沒有正在旅行的星糰喵。</p>')+'<h3>旅途明信片</h3><div class="missionLetters">'+book.cards.slice().reverse().map(r=>btn('<img src="'+missionArt[r.missionId]+'" alt=""><b>'+safe(missionTemporary(r.kind)?missionAdventure(r).place:missionNpc(r.missionId).title)+'</b><small>'+(r.read?'已讀':'✦ 新來信')+' · '+safe(r.cats.map(c=>c.name).join('、'))+'</small>','missionLetter','missionLetter',r.deliveryId)).join('')+'</div><p>印章兌換商品未開放；保留五封主線與最近 25 封日常與自由出遊明信片，可自行下載收藏。</p></div></section>'}
 async function missionLetter(id){const r=missionBook().cards.find(c=>c.deliveryId===id);if(!r)return;const n=missionNpc(r.missionId),a=missionTemporary(r.kind)?missionAdventure(r):null,s=globalThis.MewlumiPostcard.scenes[r.missionId];popup(title(a?a.place:n.title,a?a.time+' ・ '+(r.kind==='outing'?'自由出遊':n.name):n.name)+'<canvas id="missionPhoto" class="missionPhoto" width="960" height="720"></canvas><p id="missionPhotoStatus">正在整理旅途照片…</p><p class="letter">'+safe(a?a.letter:s.letter)+'</p><p>給牠的祝福：'+safe(r.blessing)+'</p><p>'+safe(r.kind==='outing'?'回家獎勵：親密度 +1（不計委託、印章）':r.kind==='daily'?'回港獎勵：親密度 +2、地區印章 ×1':'紀念品：'+n.souvenir)+'</p><div class="row">'+btn('下載照片','missionDownload','gold')+btn('複製圖片','missionCopy','pill')+btn('分享照片','missionSharePhoto','pill')+btn('關閉','close','pill')+'</div>','missionModal');const canvas=$('missionPhoto');try{await globalThis.MewlumiPostcard.draw(canvas,r,{sceneArt:a?missionAdventureArt(r):missionArt[r.missionId],lightingScene:r.kind==='outing'?(a.phase===2?'noah':a.phase===0?'lulu':'outing'):r.missionId,scaleFor:bodyScaleFor,lightingEnabled:true});if(canvas.isConnected){if(r.kind==='outing')missionAdventureStamp(canvas,r,a);canvas.dataset.ready='1';$('missionPhotoStatus').textContent='✦ '+safe(a?a.event:s.caption)}}catch(e){if(canvas.isConnected)$('missionPhotoStatus').textContent='照片暫時無法載入，稍後再試。';console.warn(e)}if(!r.read){const next={...st,missionBook:missionCopy(missionBook())};next.missionBook.cards.find(c=>c.deliveryId===id).read=true;if(missionCommit(next)&&page==='box')missionInbox(false)}}
 function missionDownload(){const c=$('missionPhoto');if(!c?.dataset.ready)return toast('照片正在準備中。');c.toBlob(blob=>{if(!blob)return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='Mewlumi-旅途明信片.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},'image/png')}
 function missionStartTimer(){if(missionTimer)return;missionTimer=setInterval(()=>{if(document.hidden)return;missionRefresh();document.querySelectorAll('[data-mission-clock]').forEach(el=>el.textContent='旅途中 '+missionClock(Number(el.dataset.missionClock)))},1000)}
@@ -3104,7 +3120,7 @@ function qiTutorialWeave(){qiGuideFinish()}
 // journey.js
 // Qi narrates the storybook routes and the same real game rules used in the engine.
 function routeLinks(){
- return '<div class="routeLinks">'+[['port','星願港','火車與任務'],['home','星願小屋','抱抱與摸摸'],['yarn','毛球工坊','毛絮與編織'],['box','星願箱','旅途來信']].map(([k,n,d])=>btn('<i>'+icon(k)+'</i><b>'+n+'</b><small>'+d+'</small>','go','routeTile'+(k===page?' here':''),k)).join('')+btn('<i>🚂</i><b>星球列車</b><small>搭車去冒險</small>','portTrain','routeTile')+'</div>'
+ return '<div class="routeLinks">'+[['port','星願港','火車與任務'],['home','星願小屋','抱抱與摸摸'],['yarn','編織屋','毛絮與編織'],['box','星願箱','旅途來信']].map(([k,n,d])=>btn('<i>'+icon(k)+'</i><b>'+n+'</b><small>'+d+'</small>','go','routeTile'+(k===page?' here':''),k)).join('')+btn('<i>🚂</i><b>星球列車</b><small>搭車去冒險</small>','portTrain','routeTile')+'</div>'
 }
 function routeHub(){
  popup(title('星願之書','想翻到哪一頁？')+routeLinks()+'<div class="row">'+btn('遊戲設定','settings','pill')+btn('星球圖鑑','planetDex','pill',st.world)+btn('祈的指南','qiBirthSecret','pill')+'</div>'+btn('回到這一頁','close','gold'),'routeBook')
@@ -3116,10 +3132,10 @@ function qiPortWelcome(){
  qiPanel('這裡是星願港！','想去哪個星球，都從這裡搭車。初願星的站長幫你留下第一份心願，快去看看！注意不要搭到送養的列車喔。','<img class="qiJourneyArt" src="./assets/images/port-train.webp" alt="星願列車">',btn('前往星願列車','portTrain','gold'))
 }
 function portTrainMenu(){
- qiPanel('星願列車・目的地','每一顆星球都有自己的故事。現在先去初願星，其他目的地等解鎖再出發。','<div class="railBoard">'+worlds.map(([n,t,desc],i)=>'<button type="button" class="railTicket '+(i>st.unlocked?'locked':'')+'" data-act="boardTrain" data-v="'+i+'" '+(i>st.unlocked?'disabled':'')+'><span class="railNo">'+String(i+1).padStart(2,'0')+'</span><span><b>'+safe(n)+'</b><small>'+safe(i>st.unlocked?'尚未開放':t)+'</small></span><span>'+ (i>st.unlocked?'🔒':'前往 ›')+'</span></button>').join('')+'</div>',btn('再看看星願港','go','pill','port'))
+ qiPanel('星願列車・目的地','每顆星球有不同機關與毛色。先領初願之子；在初願星單局收成 12 束，解鎖甜夢星，再於甜夢星收成 16 束，解鎖幽光星。','<div class="railBoard">'+worlds.map(([n,t,desc],i)=>'<button type="button" class="railTicket '+(trainStatus(i,st)!=='前往 ›'?'locked':'')+'" data-act="boardTrain" data-v="'+i+'" '+(trainStatus(i,st)!=='前往 ›'?'disabled':'')+'><span class="railNo">'+String(i+1).padStart(2,'0')+'</span><span><b>'+safe(n)+'</b><small>'+safe(i>st.unlocked?'尚未開放':t)+'</small></span><span>'+ safe(trainStatus(i,st))+'</span></button>').join('')+'</div>',btn('再看看星願港','go','pill','port'))
 }
 function boardTrain(index){
- if(!worlds[index]||index>st.unlocked)return toast('這個目的地還沒開放喔。');
+ if(!worlds[index]||trainStatus(index,st)!=='前往 ›')return toast('這個目的地還沒開放喔。');
  if(st.pendingBirth)return toast('先幫剛誕生的星糰喵找個家。');
  if(page==='pin'&&creek.active()&&creek.roundActive())return creek.home('port');
  if(orb){pauseGame();return}
@@ -3178,12 +3194,12 @@ function resetCommit(){
 function beginFirstWish(){
  if(turning||st.born||st.pending||page!=='pin')return;
  const phrase=$('qiFirstWish')?.value.trim().slice(0,52)||'';
- closeModal(false);turning=true;cancelInputs();const mist=document.createElement('div');mist.className='wishMagic';mist.innerHTML='<span>✦　✧　✦</span><i></i>';document.body.append(mist);fx('glass_001',.52);fx('bookFlip1',.26);
+ closeModal(false);turning=true;queueFirstChildCompanion();cancelInputs();const mist=document.createElement('div');mist.className='wishMagic';mist.innerHTML='<span>✦　✧　✦</span><i></i>';document.body.append(mist);fx('glass_001',.52);fx('bookFlip1',.26);
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- setTimeout(()=>{turning=false;weave(null,phrase);mist.classList.add('leaving');setTimeout(()=>mist.remove(),reduce?40:430)},reduce?20:620)
+ setTimeout(()=>{turning=false;queueFirstChildCompanion();weave(null,phrase);mist.classList.add('leaving');setTimeout(()=>mist.remove(),reduce?40:430)},reduce?20:620)
 }
 function planetTravel(index,arrive){
- if(turning)return;closeModal(false);turning=true;cancelInputs();const layer=document.createElement('div');
+ if(turning)return;closeModal(false);turning=true;queueFirstChildCompanion();cancelInputs();const layer=document.createElement('div');
  layer.className='planetRide';layer.setAttribute('role','status');layer.setAttribute('aria-label','列車前往'+worlds[index][0]);
  const green=index===firstPlanet?'#a7bd75':worlds[index][4];
  layer.style.setProperty('--ridePlanet',green);
@@ -3192,7 +3208,7 @@ function planetTravel(index,arrive){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  setTimeout(()=>{layer.classList.add('arriving');fx('glass_001',.31)},reduce?20:1140);
  setTimeout(()=>{go('pin');layer.classList.add('leaving')},reduce?50:1840);
- setTimeout(()=>{turning=false;layer.remove();syncFrames();arrive?.()},reduce?110:2450)
+ setTimeout(()=>{turning=false;queueFirstChildCompanion();layer.remove();syncFrames();arrive?.()},reduce?110:2450)
 }
 
 
@@ -3323,7 +3339,7 @@ function finishBirth(genes,round=null){
  st.pending=null;st.infused=null;st.port.push(c);st.born++;st.seen|=1<<c.o.coat;save();return c
 }
 function firstCompanionLink(){
- if(st.world!==firstPlanet)return jump('發射心願毛球','pin','gold');
+ if(!isStoryPlanet(st.world))return jump('發射心願毛球','pin','gold');
  return page==='pin'&&!st.born?btn('領取初願之子','qiFirstClaim','gold'):btn('搭乘星願列車','portTrain','gold')
 }
 function weave(force,phraseDraft=null){
@@ -3433,8 +3449,8 @@ function planetDex(index=st.world,fromMap=false){
  mountPlanetDex($('dexBody'),index)
 }
 function mapView(){
- popup(title('奇蹟星系',st.world===firstPlanet?'在微光村莊收集生活纖維，每 100 點織成一球。':'在最新星球的一球內點亮三種機關，就能打開下一站。')+btn('星球圖鑑','planetDex','pill',st.world)+btn('願星技能','qiSkills','pill')+
- '<div class="worlds">'+worlds.map(([n,t,desc,a,b],i)=>btn('<i class="planetdot" style="--tint:'+b+'"></i><strong>'+n+'</strong><small>'+(i>st.unlocked?'尚未解鎖':t)+'</small><small>'+desc+'</small><small>'+(i>st.unlocked?'或用 '+i+' 枚碎片解鎖':'最佳 '+num(i===firstPlanet?st.shuttle.best:st.bests[i]))+'</small>','world','world '+(i===st.world?'chosen':'')+(i>st.unlocked?' dim':''),i)).join('')+'</div><p>已派送 '+st.boxes+' 箱　・　誕生 '+st.born+' 隻　・　發現 '+st.seen.toString(2).replace(/0/g,'').length+' / 9 花色</p>'+btn(st.magic?'已寫下專屬星願':st.boxes>=6?'創造專屬星糰喵':'集滿 6 枚碎片，自訂一隻星糰喵','custom','gold'),'wide')
+ popup(title('奇蹟星系','在星球收集生活纖維，每 100 束織成一球。初願星單局 12 束解鎖甜夢星；甜夢星單局 16 束解鎖幽光星。')+btn('星球圖鑑','planetDex','pill',st.world)+btn('願星技能','qiSkills','pill')+
+ '<div class="worlds">'+worlds.map(([n,t,desc,a,b],i)=>btn('<i class="planetdot" style="--tint:'+b+'"></i><strong>'+n+'</strong><small>'+(i>st.unlocked?'尚未解鎖':t)+'</small><small>'+desc+'</small><small>'+(trainStatus(i,st)!=='前往 ›'?trainStatus(i,st):'最佳 '+num(st.bests[i])+(isStoryPlanet(i)?' 束':''))+'</small>','world','world '+(i===st.world?'chosen':'')+(i>st.unlocked?' dim':''),i)).join('')+'</div><p>已派送 '+st.boxes+' 箱　・　誕生 '+st.born+' 隻　・　發現 '+st.seen.toString(2).replace(/0/g,'').length+' / 9 花色</p>'+btn(st.magic?'已寫下專屬星願':st.boxes>=6?'創造專屬星糰喵':'集滿 6 枚碎片，自訂一隻星糰喵','custom','gold'),'wide')
 }
 
 
@@ -3907,7 +3923,7 @@ function updateScore(b){
  }
 }
 function help(){
- if(st.world===firstPlanet)return creek.menu();
+ if(isStoryPlanet(st.world))return creek.menu();
  popup(title('怎麼玩心願彈珠檯？')+'<div class="instructions"><p><b>蓄力發射</b>　按住發射鍵或空白鍵，放開就發射。也能把右側的貓掌往下拉。第一球先用你的心願編織毛線。</p><p><b>接住毛球</b>　按 A、D 或左右方向鍵，也可以點檯面左右兩側或手機上的 L、R。按 W 吹起星願之風，每球兩次。按 P 或 Esc 暫停。</p><p><b>點亮機關</b>　蘑菇影響毛色，綠屋影響花紋，星星影響尾星，月亮影響瞳色，紫屋影響個性。連擊最高五倍分。</p><p><b>星願回擊</b>　撥動擋板彈回毛球，趁球還發著藍光時撞中彩色機關，加 600 分，還能拿一撮星塵毛。每球最多三撮。</p><p><b>星球旅行</b>　單球點亮三種可補一顆球，在最新的星球還能開啟下一站。五種全亮另加 1,500 分。</p><p><b>每一球都有夥伴</b>　落下或提早接住都能誕生。第一隻能抽到全部特徵，之後的毛色、花紋和星色依星球而定。小屋同住上限三隻。</p></div>'+btn(orb?'繼續遊戲':'知道了','close','gold'))
 }
 function pauseGame(){
@@ -4121,6 +4137,7 @@ function spawnBubble(s,initial=false){
   const x=clamp(o.x+(s.rand()-.5)*130,24,W-24),y=clamp(o.y+(s.rand()-.5)*130,123,566);
   const c=s.rand()<.55?o.c:Math.floor(s.rand()*5);
   if(s.loom&&(y<161||y>516||(x<99&&y>298)||(x>325&&y>238&&y<426)))continue;
+  if(s.planet.kind==='portal'&&s.planet.zones.some(z=>len(x-z.x,y-z.y)<z.r+15))continue;
   if(s.pegs.some(q=>len(q.x-x,q.y-y)<q.r+14)||s.bubbles.some(q=>len(q.x-x,q.y-y)<27))continue;
   p={x,y,baseX:x,baseY:y,c,phase:s.rand()*6.28,r:s.loom?15:12};origin=o;break;
  }
@@ -4521,7 +4538,7 @@ const Fiber=(()=>{
    let best=-Infinity,X=x,Y=y;
    for(let j=0;j<26;j++){
     const a=x+(random()-.5)*64,b=y+(random()-.5)*50;
-    let gap=Math.min(65,...[...s.pegs,...s.bubbles].map(q=>Math.hypot(q.x-a,q.y-b)));
+    let gap=Math.min(65,...[...s.pegs,...s.bubbles,...(s.planet.kind==='portal'?s.planet.zones:[])].map(q=>Math.hypot(q.x-a,q.y-b)));
     let score=gap-.38*Math.hypot(x-a,y-b);
     if(score>best){X=a;Y=b;best=score}
    }
@@ -5110,7 +5127,7 @@ function companionThrowPose(drop,side,time){
 function creekArt(){
  const fiber=new Image(),ground=new Image(),image=new Image(),bg=$('valley'),cv=$('current'),smallMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const cream='#fff0d2',gold='#ffda91',mist='#e5d9e7',palette=['#b7e2f9','#c1e5bc','#ffc6ca','#e0c9ff','#ffe1a4'];
- let k=1,portX=32,ready=false,levelHeight=Engine.FIELD_H,upperHeight=Engine.FIELD_UPPER;
+ let feltCached=false,k=1,portX=32,ready=false,levelHeight=Engine.FIELD_H,upperHeight=Engine.FIELD_UPPER;
  const brush=(g,id,x,y,w,h,angle=0,alpha=1)=>{
   const [u,v,a,b]=creekFrames[id];h=h||Math.abs(w)*b/a;
   if(alpha!==1||angle||w<0){
@@ -5124,6 +5141,7 @@ function creekArt(){
   c.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);return c
  }
  const birthArt={stone:new Image(),stroke:new Image()};
+ const sweet=new Image();let sweetRequested=false,sweetFailed=false,lastLayout=null;
  const icons=[],felt=makeCascade(fiber,ground,brush,label,birthArt),stampPart=felt.pic;
  function load(cb){
   let pending=5;
@@ -5144,23 +5162,25 @@ function creekArt(){
  }
  // Match backing pixels so the static pass can be copied without filtering.
  const plate=document.createElement('canvas');
- function layout({w,h,x,y,scale,dpr,seed,levelHeight:height=Engine.FIELD_H,upperHeight:upper=Engine.FIELD_UPPER}){
+ function layout({w,h,x,y,scale,dpr,seed,levelHeight:height=Engine.FIELD_H,upperHeight:upper=Engine.FIELD_UPPER,planetIndex=0}){
+  lastLayout={w,h,x,y,scale,dpr,seed,levelHeight:height,upperHeight:upper,planetIndex};
   levelHeight=height;upperHeight=upper;
   k=scale;portX=Math.max(36,32/k);
   cv.width=Math.round(420*k*dpr);cv.height=Math.round(levelHeight*k*dpr);
   bg.width=Math.round(w*dpr);bg.height=Math.round(h*dpr);
   if(!ready)return;
   const g=art(bg,w,h);
-  felt.cache(seed);
+  if(planetIndex===0||!feltCached){felt.cache(seed);feltCached=true;}
+  if(planetIndex===1&&!sweetRequested){sweetRequested=true;sweet.onload=()=>{if(lastLayout?.planetIndex===1&&page==='pin'&&st.world===1){layout(lastLayout);syncFrames()}};sweet.onerror=()=>{sweetFailed=true};sweet.src='./assets/images/sweet-dream.webp'}
   plate.width=cv.width;plate.height=Math.ceil(cv.height*upperHeight/levelHeight);
   const still=art(plate,420,690);
   still.setTransform(cv.width/420,0,0,cv.height*upperHeight/(levelHeight*690),0,0);
-  felt.backdrop(still,0);
+  if(planetIndex===0)felt.backdrop(still,0);else if(planetIndex===1&&sweet.naturalWidth)still.drawImage(sweet,0,0,420,690);else planetPaper(still,planetIndex,seed);
   // Fill safe areas with an out-of-focus extension of the current set.
   const m=Math.max(w/420,h/levelHeight)*1.12;
-  g.fillStyle='#443627';g.fillRect(0,0,w,h);
+  g.fillStyle=planetIndex===2?'#222d4b':planetIndex===1?'#9e655d':'#443627';g.fillRect(0,0,w,h);
   g.save();g.filter='blur('+Math.round(18*dpr)+'px)';g.globalAlpha=.66;
-  g.drawImage(ground,w/2-m*210,h/2-m*415,m*420,m*1740);g.restore();
+  if(planetIndex===0)g.drawImage(ground,w/2-m*210,h/2-m*415,m*420,m*1740);else g.drawImage(plate,w/2-m*210,h/2-m*345,m*420,m*690);g.restore();
   // Extend the forest beyond the touch area, even on tall devices with a notch.
   g.save();g.translate(x,y);g.scale(k,k);
   const above=y/k,below=(h-y)/k-levelHeight;
@@ -5191,7 +5211,54 @@ function creekArt(){
    }
    g.restore()
   }
-  edges(above,false);edges(below,true);g.restore()
+  if(planetIndex===0){edges(above,false);edges(below,true)}g.restore()
+ }
+ // One organic paper set per destination; no per-frame texture composition.
+ function planetPaper(g,p,seed){
+  const r=stream(seed^0x439e7e),night=p===2;
+  g.fillStyle=stops(g,0,690,night?['#242947','#3e5970','#496d72','#284859']:['#c99fbc','#f3bfbe','#e8b58c','#c38964']);g.fillRect(0,0,420,690);
+  if(night){glow(g,210,62,115,'#a7d6ed6a');oval(g,210,62,34,34,'#fcf2c2');oval(g,226,47,33,33,'#323d5e')}
+  for(let row=0;row<4;row++){
+   const c=(night?['#445875','#426977','#4d7574','#3e6769']:['#ce9ca4','#e6ad99','#e7b882','#c9946c'])[row];
+   g.save();g.shadowColor='#151f3560';g.shadowOffsetY=5;g.shadowBlur=7;
+   g.beginPath();g.moveTo(0,690);
+   for(let x=0;x<=420;x+=6)g.lineTo(x,110+row*45+Math.sin(x*.018+row*1.7)*24);
+   g.lineTo(420,690);g.closePath();g.fillStyle=c;g.fill();g.restore()
+  }
+  // Woven low-contrast grain drawn only into the cached canvas; seeded edge foliage.
+  for(let i=0;i<3200;i++){const x=r()*420,y=r()*690;bar(g,x,y,x+2+r()*3,y+r()*2,.65,night?(i%2?'#b3d7c419':'#172b4e22'):'#ffe5b429')}
+  if(night){
+   const river='M210 115Q172 199 241 254T185 369T225 504T192 687';for(const [w,c] of [[84,'#264b65'],[76,'#527e93'],[66,'#89b8bd'],[3,'#d9e7d366']])path(g,river,null,c,w);
+  }
+  for(let side of [-1,1])for(let i=0;i<11;i++){
+   const x=210+side*(177+r()*29),y=118+i*50+r()*19;
+   g.save();g.shadowColor='#182c3566';g.shadowOffsetY=4;g.shadowBlur=4;
+   if(night){pine(g,x,y,40+r()*55,i%2?'#314b59':'#355f64','#263b50',false);pine(g,x+side*16,y+27,24+r()*33,'#537d75','#284959',false)}
+   else{stampPart(g,'flower',x,y,28+r()*26);stampPart(g,'bush',x,y+18,55+r()*28)}
+   g.restore();
+   if(night){for(let j=0;j<4;j++){const xx=x-side*r()*32,yy=y-r()*30;glow(g,xx,yy,9,'#e6ef9d99');oval(g,xx,yy,1.8,1.8,'#fff4b5')}}
+  }
+  if(night){for(let i=0;i<35;i++){const x=r()*420,y=r()*110;spark(g,x,y,2+r()*3,.8,'#e4f6da')}}
+ }
+ function planetPeg(g,p,index){
+  const {x,y,r}=p;g.save();g.shadowColor='#32203588';g.shadowOffsetY=3;g.shadowBlur=3;
+  if(index===1){oval(g,x,y+1,r,r,'#bb6c58','#fff1cd',1.4);oval(g,x-1,y-2,r*.81,r*.73,'#f4b390','#f9d8bb',1.1);for(let i=0;i<4;i++)oval(g,x+Math.cos(i*2.4)*r*.52,y+Math.sin(i*2.4)*r*.52,1.7,1.7,'#fff2d0')}
+  else{path(g,'M'+x+' '+(y-r)+'L'+(x+r*.82)+' '+y+'L'+x+' '+(y+r)+'L'+(x-r*.82)+' '+y+'Z','#8dbbbf','#d3ece3',1.5);bar(g,x,y-r,x,y+r,1,'#d6f5e5');glow(g,x,y,r*1.3,'#99efe54a')}
+  g.restore()
+ }
+ function planetMechanics(g,s,t){
+  if(s.planet.kind==='slow')for(const z of s.planet.zones){
+   g.save();g.globalAlpha=.38;oval(g,z.x,z.y,z.rx,z.ry,'#fff1e8','#e3b3ca',2);
+   for(let j=0;j<8;j++){const a=j*Math.PI/4;oval(g,z.x+Math.cos(a)*z.rx*.68,z.y+Math.sin(a)*z.ry*.6,z.rx*.31,z.ry*.36,'#ffe9ee')};g.restore();
+   g.save();g.setLineDash([4,5]);oval(g,z.x,z.y,z.rx,z.ry,null,'#8d506b',1.9);g.restore();
+   label(g,'棉糖雲・緩速',z.x,z.y-z.ry+9,12,'#fff4e4','center',110);
+  }
+  if(s.planet.kind==='portal')for(let i=0;i<s.planet.zones.length;i++){
+   const z=s.planet.zones[i],r=z.r;glow(g,z.x,z.y,43,'#b5a0ff99');oval(g,z.x,z.y,r+4,r+4,'#435280','#f4e3ff',2);
+   oval(g,z.x,z.y,r,r,'#332b66','#b7a0ed',2);g.save();g.translate(z.x,z.y);g.rotate(t*.38+i*Math.PI);
+   for(let j=0;j<3;j++){g.rotate(TAU/3);path(g,'M0 -14 Q20 -8 0 2 Q-10 8 -3 12',null,'#d9c4ff',2)}
+   g.restore();label(g,'月門 '+(i+1),z.x,z.y-r-12,13,'#f8e3ff','center',75)
+  }
  }
  function road(g,a,pending){
   let pts=a.points;if(pts.length<2||a.total<1)return;
@@ -5257,7 +5324,20 @@ function creekArt(){
   const busy=s.skillNotice>0&&!s.train,drop=s.dropToy;
   const toss=drop&&!s.train?companionThrowPose(drop,s.side,s.time):{play:false,age:99,x:52};
   const {play,age,x}=toss,train=s.train&&s.time<51.4;
-  const y=497-(busy?Math.abs(sin(t*7))*5:0)-(train?8*Math.abs(sin(t*7)):0);
+  let y=497-(busy?Math.abs(sin(t*7))*5:0)-(train?8*Math.abs(sin(t*7)):0);
+  if(isFirstChild(s.follower)&&!smallMotion.matches){
+   // Do not start the entrance clock mid-turn; only draw after the scene is visible.
+   if(turning)return;
+   if(s.firstChildArrivalAt==null)s.firstChildArrivalAt=performance.now()+300;
+   const u=(performance.now()-s.firstChildArrivalAt)/720;
+   if(u<0)return;
+   if(u<1){
+    g.save();g.globalAlpha=Math.sin(Math.PI*clamp(u,0,1));glow(g,x,y+29,35,'#ffe3ad9e');oval(g,x,y+29,28,8,null,'#fff5c7',2.6);g.restore();
+    if(u<.19)return;
+    y-=Math.sin(Math.PI*clamp((u-.19)/.81,0,1))*16;
+   }
+  }
+  oval(g,x,526,22,5,'#292a315e');
   s.companionPose={x,y:y+6};
   const readySkill=s.running&&!s.train&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested;
   glow(g,x,y,33,(busy||readySkill)?'#ffcc73b2':'#fff1d434');
@@ -5347,7 +5427,7 @@ function creekArt(){
   for(let i=0;i<5;i++)label(g,s.colors[i],41+i*32,60,14,cream,'center',31);
   label(g,(s.running&&threadTotal(st.shuttle.loose)+unpaid>=100?'100':Math.min(100,threadTotal(st.shuttle.loose)+unpaid))+'/100',221,60,13,cream,'center',57);
   label(g,timer===60?'01:00':'00:'+String(timer).padStart(2,'0'),309,27,24,timer<=10?gold:cream,'center',83);
-  label(g,s.running?'收成 +'+collected:'初願星',307,55,14,collected>=Fiber.goal?gold:cream,'center',95);
+  label(g,s.running?'收成 +'+collected:s.planet.name,307,55,14,collected>=Fiber.goal?gold:cream,'center',95);
   brush(g,'pause',388,32,36);
   const wait=s.train&&!s.finalLaunch&&s.time>=Engine.TRAIN_READY;
   for(const i of [0,1]){
@@ -5563,7 +5643,7 @@ function creekArt(){
   g.save();g.resetTransform();g.drawImage(plate,0,0);g.restore();
   g.save();g.translate(0,-scroll);
   if(scroll<636){
-   felt.scene(g,motion);
+   if(s.planetIndex===0)felt.scene(g,motion);else planetMechanics(g,s,motion);
   feverGold(g,s,motion);
   for(let i=0;i<16;i++)brush(g,'twinkle',18+(i*179)%382,59+(i*43)%460,3+i%5,0,0,.44+.33*Math.sin(i+motion*1.7));
   const idle=!s.running&&!s.finished;
@@ -5573,7 +5653,7 @@ function creekArt(){
    g.globalAlpha=1;
    if(idle&&((p.y>=459&&p.y<=530&&(p.x>335||p.x<85))||demo.some(([x,y])=>Math.hypot(x-p.x,y-p.y)<39)||Math.hypot(p.x-210,p.y-354)<55||p.y>519))g.globalAlpha=fade;
    const size=2*p.r+.8;
-   stampPart(g,'peg',p.x,p.y,size*1.23);
+   if(s.planetIndex===0)stampPart(g,'peg',p.x,p.y,size*1.23);else planetPeg(g,p,s.planetIndex);
    if(p.moving)brush(g,'twinkle',p.x,p.y-3,9)
   }
   g.globalAlpha=1-fade;
@@ -5601,8 +5681,8 @@ function creekArt(){
    for(let j=-1;j<=1;j++){g.beginPath();g.moveTo(112,407+7*j);g.bezierCurveTo(146,340+j*6,167,401+6*j,x,y);g.lineWidth=1.6;g.stroke()}
    g.restore();
    if(!s.intro){glow(g,x,y,49,'#fdd99d77');stampPart(g,'orb',x,y,64)}
-   label(g,'初願星',210,388,25,cream);
-   label(g,'一起去收毛絮吧！',210,417,15,gold);g.restore()
+   label(g,s.planet.name,210,388,25,cream);
+   label(g,s.planetIndex===0?'一起去收毛絮吧！':s.planet.mechanic+'・一起去收毛絮！',210,417,15,gold);g.restore()
   }
   if(!b)header(g,s,motion);
   juiceNotice(g,s,motion);
@@ -5676,7 +5756,7 @@ function creekParty(){
 const creek=(()=>{
  const field=$('field'),scene=$('creek'),artwork=creekArt(),live=$('creekLive');
  let s,seed,party,selected,accumulator=0,gesture=null,view,ready=false,loading=false,blocked=false,lastDraw=-100;
- const active=()=>page==='pin'&&st.world===firstPlanet;
+ const active=()=>page==='pin'&&isStoryPlanet(st.world);
  const canPlay=()=>active()&&ready&&!blocked&&!turning&&$('cover').hidden&&!suspended&&!s?.birthTransition&&!['birth','newborn'].includes(s?.loom.winding?.mode);
  function cancel(){
   gesture=null
@@ -5768,13 +5848,13 @@ const creek=(()=>{
   selected=party.find(c=>c.id===prior)||party[0];
   const companion=tailAbility[selected.o.star];
   // Fiber places the starting bubbles and reserves the prop footprints.
-  s=Engine.create(seed,companion,0);
+  s=Engine.create(seed,companion,st.world);
   Fiber.attach(s,seed,true);s.polish=true;s.follower=selected;accumulator=0;cancel();inputs();
   if(!loading){
    loading=true;
    artwork.load(()=>{ready=true;$('loadingCreek').hidden=true;if(active())resize()})
   }
-  live.textContent='初願星，點左或右拱門開始。畫線讓星梭穿過泡泡。';
+  live.textContent=s.planet.name+'，點左或右拱門開始。'+s.planet.desc;
   $('talent').disabled=false;describe()
  }
  function resize(){
@@ -5791,7 +5871,7 @@ const creek=(()=>{
   $('rotateHint').hidden=!blocked;
   if(blocked){blur();return}
   const x=left+(width-420*scale)/2,y=top+(height-levelHeight*scale)/2;
-  view={w,h,x,y,scale,seed,levelHeight,upperHeight,dpr:Math.min(matchMedia('(pointer:coarse)').matches?1.5:2.5,devicePixelRatio||1,2400/Math.max(w,h))};
+  view={w,h,x,y,scale,seed,planetIndex:s.planetIndex,levelHeight,upperHeight,dpr:Math.min(matchMedia('(pointer:coarse)').matches?1.5:2.5,devicePixelRatio||1,2400/Math.max(w,h))};
   Object.assign(field.style,{left:x+'px',top:y+'px',width:420*scale+'px',height:levelHeight*scale+'px'});
   const center=y=>100*y*upperHeight/690/levelHeight+'%';
   for(const id of ['west','east'])$(id).style.top=s.loom.winding?'':center(117);
@@ -5914,12 +5994,12 @@ const creek=(()=>{
   if(!active()||!s||!ready||s.birthTransition||s.loom.winding)return;
   if(s.finished){if(s.receipt)return result();return}
   const playing=s.running||!!s.intro;
-  const text=playing?'暫停中　·　剩 '+Math.ceil(60-s.time)+' 秒':'第一關　·　初願星';
+  const text=playing?'暫停中　·　剩 '+Math.ceil(60-s.time)+' 秒':'第 '+(s.planetIndex+1)+' 關　·　'+s.planet.name;
   popup('<h2>'+text+'</h2>'+
-   (playing?colorRow(s.colors):'<p>'+(selected.guest?'還沒有貓咪？先找個朋友陪你玩！':'今天想跟誰一起出發？')+'</p>'+colorRow())+
+   (playing?colorRow(s.colors):'<p>'+(selected.guest?'還沒有貓咪？先找個朋友陪你玩！':'今天想跟誰一起出發？')+'</p>'+colorRow())+'<p>'+safe(s.planet.mechanic+'：'+s.planet.desc)+'</p>'+
    '<div class="pauseSkill"><small>跟隨夥伴・願星之力</small><b>'+safe(selected.name)+'　·　'+Engine.SKILLS[s.companion]+'</b><p>'+Engine.SKILL_DESC[s.companion]+'</p></div>'+
-   btn(playing?'繼續遊戲':'回到溪谷','creekPlay','primary')+
-   '<div class="notes">'+btn(vol.mute?'開啟聲音':'靜音','sound')+btn('毛線籃','basket')+btn('設定・地圖','routeHub')+(!playing?btn('誕生秘密','qiBirthSecret')+btn('願星技能','qiSkills')+(!st.born?btn('領初願之子','qiFirstClaim'): ''):'')+'</div>'+
+   btn(playing?'繼續遊戲':'回到星球','creekPlay','primary')+
+   '<div class="notes">'+btn(vol.mute?'開啟聲音':'靜音','sound')+btn('毛線籃','basket')+btn('設定・地圖','routeHub')+(!playing?btn('誕生秘密','qiBirthSecret')+btn('願星技能','qiSkills')+(!st.born&&st.world===firstPlanet?btn('領初願之子','qiFirstClaim'): ''):'')+'</div>'+
    '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線帶星梭去找毛絮。</p><p>綠燈存球，金燈一次放出。願星之力滿了，點貓咪施放。</p><p>列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
   const sound=q('#modal [data-act="sound"]');
   sound.onclick=()=>{sound.textContent=vol.mute?'靜音':'開啟聲音'}
@@ -5949,7 +6029,7 @@ const creek=(()=>{
   const won=Fiber.passed(s);
   popup('<h2>'+(won?'大豐收！':'收成囉！')+'</h2><p>'+(s.landing>=0?'列車 ×'+s.mul:'列車到站')+'</p>'+
    '<div class="equation">+'+total+' 束</div>'+colorRow(s.receipt.colors)+
-   '<p>'+(made?'織好 '+made+' 顆毛線球！　':'')+'下一球 '+threadTotal(b.loose)+' / 100</p>'+threadBar(b.loose)+
+   (s.unlockedNext?'<p class="planet-unlock">✦ 新星球已解鎖：'+safe(worlds[s.planetIndex+1][0])+'！回港搭乘星願列車。</p>':'')+'<p>'+(made?'織好 '+made+' 顆毛線球！　':'')+'下一球 '+threadTotal(b.loose)+' / 100</p>'+threadBar(b.loose)+
    (foreign||fault?'<p>未存入瀏覽器，請匯出備份。</p>'+btn('匯出備份','export','pill'):'')+
    (b.yarn.length?btn('編織星糰喵','creekBirth','primary'):'')+btn('再玩一局','creekAgain','primary')+'<div class="notes">'+btn('毛線籃','basket')+btn('設定','settings')+'</div>'+leaf(),'crease',()=>{
     if(s.finished)s.resetAfterResult=true
@@ -5982,6 +6062,7 @@ const creek=(()=>{
    cancel();
    if(!s.reserve&&(s.loom.board||s.loom.pending.length))return;
    if(depositTrain(s,st.shuttle)){
+    s.unlockedNext=harvestPlanetProgress(st,s.planetIndex,s.receipt.total);
     artwork.paint(s,gameTime);
     const stored=!foreign&&persist();
     fx('confirmation_002',.6);
@@ -6037,7 +6118,7 @@ const creek=(()=>{
 // firstchild-companion.js
 // A visual companion only: derives identity from the canonical protected cat.
 let firstChildCompanionFrame=0,firstChildCompanionRoot=null,firstChildCompanionObserver=null;
-let firstChildCompanionSignature='',firstChildSpriteKey='',firstChildResident=null;
+let firstChildArrivalTimer=0,firstChildArrivalRoute='',firstChildArrivalReady='',firstChildCompanionSignature='',firstChildSpriteKey='',firstChildResident=null;
 function queueFirstChildCompanion(){
  if(!firstChildCompanionObserver){
   firstChildCompanionObserver=new MutationObserver(queueFirstChildCompanion);
@@ -6052,28 +6133,43 @@ function queueFirstChildCompanion(){
 }
 function updateFirstChildCompanion(){
  const c=[...st.home,...st.port].find(isFirstChild);
- const blocked=!c||missionIsAway(c.id,st)||st.pendingBirth||document.hidden||$('qiOpening')||q('.planetRide');
- // The 3D room and actual in-field follower are authoritative seats.
+ const blocked=!c||missionIsAway(c.id,st)||st.pendingBirth||document.hidden||$('qiOpening')||q('.planetRide')||turning;
  const modalOpen=!$('cover').hidden;
  const fieldSelected=page==='pin'&&creek.active()&&creek.followerId()===c?.id;
- const resident=page==='port'&&!modalOpen&&c?[...document.querySelectorAll('.portGarden .portCat')].find(el=>el.dataset.v===String(c.id)):null;
- const portraitInModal=modalOpen&&$('modal').dataset.profileCat===String(c?.id);
+ const resident=page==='port'&&c?[...document.querySelectorAll('.portGarden .portCat')].find(el=>el.dataset.v===String(c.id)):null;
  const actual3D=window.mewRoom?.roster?.some(x=>x.id===c?.id);
- const hide=blocked||page==='home'||fieldSelected||actual3D||portraitInModal;
- const route=page+'|'+(modalOpen?$('modal').className+'|'+($('modal').querySelector('h2')?.textContent||''):'');
+ const hide=!c||missionIsAway(c.id,st)||st.pendingBirth||page==='home'||fieldSelected||actual3D;
+ const route=page+'|'+(page==='pin'?st.world:'')+'|'+(c?.id||'');
+ const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?0:300;
  if(firstChildResident!==resident){
-  firstChildResident?.classList.remove('firstchild-arrival');
+  firstChildResident?.classList.remove('firstchild-arrival','firstchild-pending');
   firstChildResident=resident;
-  if(resident&&!hide)resident.classList.add('firstchild-arrival');
+  if(resident&&!hide){resident.classList.add('firstchild-pending');firstChildArrivalReady=''}
  }
- if(hide||resident){
+ if(blocked||hide){
+  clearTimeout(firstChildArrivalTimer);firstChildArrivalTimer=0;firstChildArrivalRoute='';firstChildArrivalReady='';
   if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;
-  firstChildCompanionSignature=resident&&!hide?'resident:'+route:'';
+  if(resident&&!hide)resident.classList.add('firstchild-pending');
+  firstChildCompanionSignature='';
+  if(blocked&&!hide&&(turning||q('.planetRide')||$('qiOpening'))){firstChildArrivalTimer=setTimeout(queueFirstChildCompanion,100)}
   return
  }
+ if(firstChildArrivalRoute!==route){clearTimeout(firstChildArrivalTimer);firstChildArrivalTimer=0;firstChildArrivalRoute=route;firstChildArrivalReady=''}
+ if(firstChildArrivalReady!==route){
+  if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;
+  if(resident)resident.classList.add('firstchild-pending');
+  if(!firstChildArrivalTimer)firstChildArrivalTimer=setTimeout(()=>{firstChildArrivalTimer=0;firstChildArrivalReady=route;queueFirstChildCompanion()},wait);
+  return
+ }
+ if(resident){
+  if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;
+  if(resident.classList.contains('firstchild-pending')){resident.classList.remove('firstchild-pending','firstchild-arrival');void resident.offsetWidth;resident.classList.add('firstchild-arrival');setTimeout(()=>resident.classList.remove('firstchild-arrival'),850)}
+  return
+ }
+ if(modalOpen){if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;return}
  if(!firstChildCompanionRoot){
   const el=document.createElement('aside');el.id='firstChildCompanion';el.setAttribute('aria-hidden','true');
-  el.innerHTML='<div class="fcPortal"></div><div class="fcCat"><img class="fcOpen" alt=""><img class="fcBlink" alt=""><img class="fcWag" alt=""><span class="fcSleep">z z</span></div><span class="fcSpark">✦</span>';
+  el.innerHTML='<div class="fcPlatform"></div><div class="fcContact"></div><div class="fcPortal"></div><div class="fcCat"><img class="fcOpen" alt=""><img class="fcBlink" alt=""><img class="fcWag" alt=""><span class="fcSleep">z z</span></div><span class="fcSpark">✦</span>';
   document.body.append(el);firstChildCompanionRoot=el
  }
  const el=firstChildCompanionRoot,key=JSON.stringify([c.id,c.o]);
@@ -6083,21 +6179,23 @@ function updateFirstChildCompanion(){
   el.querySelector('.fcWag').src=portSprite(c,false,true);
   firstChildSpriteKey=key
  }
- let anchor='page',left='',top='',size='';
- if(modalOpen){
-  const r=$('modal').getBoundingClientRect();
-  anchor='modal';left=Math.round(r.left+5)+'px';top=Math.round(r.top+2)+'px';size='34px'
- }else if(page==='pin'){
+ let anchor='page',left='',top='',size='42px';
+ if(page==='pin'){
   anchor='field';
-  if(creek.active()){
-   const l=$('threadBag').getBoundingClientRect(),r=$('rest').getBoundingClientRect();
-   const board=$('field').getBoundingClientRect(),space=l.top;
-   // The illustrated timer occupies the center-right gap; use the foliage above the HUD.
-   if(l.width&&r.width&&space>=20){size=Math.min(34,space-2)+'px';left=Math.round(board.left+(board.width-parseFloat(size))/2)+'px';top=Math.round(l.top-parseFloat(size)-1)+'px'}
-   else{el.hidden=true;firstChildCompanionSignature='';return}
-  }else{
-   const board=$('game').getBoundingClientRect();left=Math.round(board.left+6)+'px';top=Math.round(board.top+3)+'px';size='36px'
-  }
+  const board=$('field').getBoundingClientRect(),game=$('game').getBoundingClientRect(),r=creek.active()?board:game;
+  if(!r.width||!r.height){el.hidden=true;return}
+  // Stand on the low side bank, clear of the center companion controls and timer.
+  const dimension=Math.min(42,Math.max(30,r.width*.105));
+  size=dimension+'px';left=Math.round(r.right-dimension-6)+'px';top=Math.round(r.bottom-dimension-5)+'px'
+ }else if(page==='port'){
+  const r=$('panel').getBoundingClientRect(),dimension=42;
+  size=dimension+'px';left=Math.round(r.left+r.width*.08)+'px';top=Math.round(r.top+r.height*.75-dimension)+'px';
+ }else if(page==='box'&&q('.missionPaper')){
+  const r=q('.missionPaper').getBoundingClientRect(),dimension=40;size=dimension+'px';
+  left=Math.round(r.right-dimension-9)+'px';top=Math.round(Math.max(70,r.top-dimension-9))+'px'
+ }else{
+  const r=$('panel').getBoundingClientRect(),dimension=40;
+  left=Math.round(r.right-dimension-8)+'px';top=Math.round(r.bottom-dimension-9)+'px';size=dimension+'px';
  }
  el.dataset.anchor=anchor;el.style.left=left;el.style.top=top;el.style.setProperty('--fcSize',size);
  el.hidden=false;

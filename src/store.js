@@ -95,7 +95,7 @@ function missionRedeemPlan(value,npc){
  book.stamps[npc]-=3;book.plans.push(npc);return {...value,missionBook:book}
 }
 
-const empty=()=>({v:1,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
+const empty=()=>({v:1,planetProgress:true,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bounded=(x,max)=>Math.max(0,Math.min(max,Math.floor(Number(x)||0)));
 function newCat(o){
@@ -120,7 +120,10 @@ function parseSave(d){
  let ids=[...a.port,...a.home,...(a.pending?[a.pending]:[])].map(c=>c.id);if(a.shuttle.birthCat)ids.push(a.shuttle.birthCat.id);if(new Set(ids).size!==ids.length)throw Error('duplicate');
  for(let [k,m] of Object.entries({fluff:99,balls:99,boxes:1e7,born:1e9,world:5,accrue:Date.now(),seen:511,seenColors:33554431,seenPrints:63,stamp:1e15,book:1}))a[k]=bounded(d[k],m);
  a.bests=worlds.map((_,i)=>bounded(d.bests?.[i],1e9));
- a.unlocked=Math.max(Math.min(5,a.boxes),bounded(d.unlocked,5));
+ a.unlocked=bounded(d.unlocked,5);
+ if(d.unlocked==null)a.unlocked=Math.min(5,a.boxes);
+ if(!d.planetProgress){a.bests[0]=Math.max(a.bests[0],a.shuttle.best||0);if(a.born&&a.shuttle.best>=planetUnlockGoal[0])a.unlocked=Math.max(a.unlocked,1)}
+ a.planetProgress=true;
  a.firstWish=typeof d.firstWish==='string'?d.firstWish.slice(0,52):'';
  a.world=Math.min(a.unlocked,a.world);a.magic=d.magic===true;
  if(d.infused)a.infused=sanitize(d.infused);
@@ -219,7 +222,7 @@ function move(id,toHome){
 }
 function sendBox(ids){
  if(new Set(ids).size!==5||ids.length!==5||!st.balls||ids.some(id=>!st.port.find(c=>c.id===id)||isFirstChild(findCat(id))||missionIsAway(id,st)))return false;
- st.port=st.port.filter(c=>!ids.includes(c.id));st.boxes++;st.unlocked=Math.max(st.unlocked,Math.min(5,st.boxes));st.balls=Math.min(99,st.balls+7);save();return true
+ st.port=st.port.filter(c=>!ids.includes(c.id));st.boxes++;st.balls=Math.min(99,st.balls+7);save();return true
 }
 function encodeGift(c,msg){
  let buf=new TextEncoder().encode(JSON.stringify([1,c.id,c.name,c.nature,Object.keys(base).map(k=>c.o[k]),msg,c.o.wish??null]));
@@ -246,7 +249,7 @@ function download(name,data,type){
 
 function replenishTestStock(){
  if(!TEST_BUILD)return;
- if(st.pending||st.shuttle.birthCat||orb||page==='pin'&&st.world===firstPlanet&&!creek.canRestock())return toast('先完成本局或目前的編織，再補給喔。');
+ if(st.pending||st.shuttle.birthCat||orb||page==='pin'&&isStoryPlanet(st.world)&&!creek.canRestock())return toast('先完成本局或目前的編織，再補給喔。');
  const stock=testStockBasket(),shuttle={...st.shuttle,loose:stock.loose,yarn:stock.yarn};
  delete shuttle.birthSeed;delete shuttle.birthCat;const next={...st,shuttle,testMode:true};
  if(!commitSave(next))return toast('補給沒有儲存，原進度保留。');

@@ -124,7 +124,7 @@ function finishBirth(genes,round=null){
  st.pending=null;st.infused=null;st.port.push(c);st.born++;st.seen|=1<<c.o.coat;save();return c
 }
 function firstCompanionLink(){
- if(st.world!==firstPlanet)return jump('發射心願毛球','pin','gold');
+ if(!isStoryPlanet(st.world))return jump('發射心願毛球','pin','gold');
  return page==='pin'&&!st.born?btn('領取初願之子','qiFirstClaim','gold'):btn('搭乘星願列車','portTrain','gold')
 }
 function weave(force,phraseDraft=null){
@@ -234,6 +234,6 @@ function planetDex(index=st.world,fromMap=false){
  mountPlanetDex($('dexBody'),index)
 }
 function mapView(){
- popup(title('奇蹟星系',st.world===firstPlanet?'在微光村莊收集生活纖維，每 100 點織成一球。':'在最新星球的一球內點亮三種機關，就能打開下一站。')+btn('星球圖鑑','planetDex','pill',st.world)+btn('願星技能','qiSkills','pill')+
- '<div class="worlds">'+worlds.map(([n,t,desc,a,b],i)=>btn('<i class="planetdot" style="--tint:'+b+'"></i><strong>'+n+'</strong><small>'+(i>st.unlocked?'尚未解鎖':t)+'</small><small>'+desc+'</small><small>'+(i>st.unlocked?'或用 '+i+' 枚碎片解鎖':'最佳 '+num(i===firstPlanet?st.shuttle.best:st.bests[i]))+'</small>','world','world '+(i===st.world?'chosen':'')+(i>st.unlocked?' dim':''),i)).join('')+'</div><p>已派送 '+st.boxes+' 箱　・　誕生 '+st.born+' 隻　・　發現 '+st.seen.toString(2).replace(/0/g,'').length+' / 9 花色</p>'+btn(st.magic?'已寫下專屬星願':st.boxes>=6?'創造專屬星糰喵':'集滿 6 枚碎片，自訂一隻星糰喵','custom','gold'),'wide')
+ popup(title('奇蹟星系','在星球收集生活纖維，每 100 束織成一球。初願星單局 12 束解鎖甜夢星；甜夢星單局 16 束解鎖幽光星。')+btn('星球圖鑑','planetDex','pill',st.world)+btn('願星技能','qiSkills','pill')+
+ '<div class="worlds">'+worlds.map(([n,t,desc,a,b],i)=>btn('<i class="planetdot" style="--tint:'+b+'"></i><strong>'+n+'</strong><small>'+(i>st.unlocked?'尚未解鎖':t)+'</small><small>'+desc+'</small><small>'+(trainStatus(i,st)!=='前往 ›'?trainStatus(i,st):'最佳 '+num(st.bests[i])+(isStoryPlanet(i)?' 束':''))+'</small>','world','world '+(i===st.world?'chosen':'')+(i>st.unlocked?' dim':''),i)).join('')+'</div><p>已派送 '+st.boxes+' 箱　・　誕生 '+st.born+' 隻　・　發現 '+st.seen.toString(2).replace(/0/g,'').length+' / 9 花色</p>'+btn(st.magic?'已寫下專屬星願':st.boxes>=6?'創造專屬星糰喵':'集滿 6 枚碎片，自訂一隻星糰喵','custom','gold'),'wide')
 }

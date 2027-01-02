@@ -26,3 +26,16 @@
 .portCat.firstchild-arrival::before{content:"";position:absolute;inset:12% 10% 18%;border:2px solid #ffe7a9;border-radius:50%;box-shadow:0 0 8px #ffe3a4,0 0 15px #eac5fc;pointer-events:none;animation:fcPortal .76s ease-out both}
 @media(max-width:420px){#firstChildCompanion{width:var(--fcSize,48px);height:var(--fcSize,48px);left:calc(50% - 24px)}}
 @media(prefers-reduced-motion:reduce){#firstChildCompanion *, .portCat.firstchild-arrival::before{animation:none!important}.fcOpen{opacity:1!important}.fcBlink,.fcWag,.fcSleep,.fcPortal,.fcSpark{opacity:0!important}}
+#firstChildCompanion .fcPlatform{position:absolute;bottom:-3%;left:-6%;width:112%;height:21%;border-radius:50%;background:linear-gradient(#e3d3aa,#ab885d);border:1px solid #e8cf9b;box-shadow:0 2px 0 #644c47}
+#firstChildCompanion .fcContact{position:absolute;bottom:12%;left:18%;width:64%;height:12%;background:#3128308a;filter:blur(1.5px);border-radius:50%}
+#firstChildCompanion .fcPortal{inset:auto;bottom:-4%;left:-11%;width:122%;height:28%;transform:none;box-shadow:0 0 5px #fff4c9,0 0 12px #f5bcee,inset 0 0 9px #ffeaca}
+#firstChildCompanion.fcArrive .fcPortal{animation:fcGroundPortal .84s ease-out both}
+#firstChildCompanion.fcArrive .fcCat{animation:fcGroundEnter .72s ease-out both,fcIdle 10s .72s ease-in-out infinite}
+.portGarden .firstchild-pending{opacity:0!important;pointer-events:none!important}
+.portCat.firstchild-arrival::before{inset:auto;bottom:8%;left:4%;width:92%;height:24%;animation:fcGroundPortal .84s ease-out both;transform:none}
+.portCat.firstchild-arrival img:not(.portToy){animation:fcGroundEnter .72s ease-out both}
+@keyframes fcGroundPortal{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
+@keyframes fcGroundEnter{0%,20%{opacity:0;transform:translateY(13px) scale(.12)}52%{opacity:1;transform:translateY(-9px) scale(1.03)}82%{opacity:1;transform:translateY(2px) scale(1.03,.94)}100%{opacity:1;transform:none}}
+/* Return resident sprites to normal blinking/wagging after entrance. */
+@media(prefers-reduced-motion:reduce){#firstChildCompanion.fcArrive .fcCat,.portCat.firstchild-arrival img:not(.portToy){animation:none!important}}
+.portCat.firstchild-arrival :is(.portWag,.portShut){opacity:0!important;animation:none!important}

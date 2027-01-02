@@ -93,10 +93,10 @@ let turning=false;
 function turnRoute(k,after=null){
  if(turning||!navItems.some(x=>x[0]===k))return;if(k===page){if(!$('cover').hidden)closeModal();after?.();return}if(st.pendingBirth&&k!=='pin')return;if(orb){pauseGame();return}
  if(page==='pin'&&k!=='pin'&&creek.active()&&creek.roundActive())return creek.home(k);
- closeModal(false);cancelInputs();turning=true;const leaf=$('leafTurn');leaf.classList.add('turning');fx('bookFlip1',.42);
+ closeModal(false);cancelInputs();turning=true;queueFirstChildCompanion();const leaf=$('leafTurn');leaf.classList.add('turning');fx('bookFlip1',.42);
  const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:380;
  setTimeout(()=>{go(k);leaf.classList.add('turned')},ms);
- setTimeout(()=>{turning=false;leaf.className='';syncFrames();after?.()},ms*2+30)
+ setTimeout(()=>{turning=false;queueFirstChildCompanion();leaf.className='';syncFrames();after?.()},ms*2+30)
 }
 function turnHome(confirm=false,target='port'){
  if(turning||page!=='pin'||st.pendingBirth||!navItems.some(x=>x[0]===target))return;
@@ -104,10 +104,10 @@ function turnHome(confirm=false,target='port'){
   popup(title('翻頁回星願港？','本局會結束，已收纖維保留，投入不退回。')+'<div class="row">'+btn('繼續玩','close','pill')+btn('收梭回星願港','leave','gold')+'</div>','weft');return
  }
  if(orb)settle();
- closeModal();cancelInputs();turning=true;
+ closeModal();cancelInputs();turning=true;queueFirstChildCompanion();
  const leaf=$('leafTurn');
  leaf.classList.add('turning');fx('bookFlip1',.48);
  const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:380;
  setTimeout(()=>{go(target);leaf.classList.add('turned')},ms);
- setTimeout(()=>{turning=false;leaf.className=''},ms*2+30)
+ setTimeout(()=>{turning=false;queueFirstChildCompanion();leaf.className=''},ms*2+30)
 }

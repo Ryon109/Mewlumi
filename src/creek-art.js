@@ -10,7 +10,7 @@ function companionThrowPose(drop,side,time){
 function creekArt(){
  const fiber=new Image(),ground=new Image(),image=new Image(),bg=$('valley'),cv=$('current'),smallMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const cream='#fff0d2',gold='#ffda91',mist='#e5d9e7',palette=['#b7e2f9','#c1e5bc','#ffc6ca','#e0c9ff','#ffe1a4'];
- let k=1,portX=32,ready=false,levelHeight=Engine.FIELD_H,upperHeight=Engine.FIELD_UPPER;
+ let feltCached=false,k=1,portX=32,ready=false,levelHeight=Engine.FIELD_H,upperHeight=Engine.FIELD_UPPER;
  const brush=(g,id,x,y,w,h,angle=0,alpha=1)=>{
   const [u,v,a,b]=creekFrames[id];h=h||Math.abs(w)*b/a;
   if(alpha!==1||angle||w<0){
@@ -24,6 +24,7 @@ function creekArt(){
   c.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);return c
  }
  const birthArt={stone:new Image(),stroke:new Image()};
+ const sweet=new Image();let sweetRequested=false,sweetFailed=false,lastLayout=null;
  const icons=[],felt=makeCascade(fiber,ground,brush,label,birthArt),stampPart=felt.pic;
  function load(cb){
   let pending=5;
@@ -44,23 +45,25 @@ function creekArt(){
  }
  // Match backing pixels so the static pass can be copied without filtering.
  const plate=document.createElement('canvas');
- function layout({w,h,x,y,scale,dpr,seed,levelHeight:height=Engine.FIELD_H,upperHeight:upper=Engine.FIELD_UPPER}){
+ function layout({w,h,x,y,scale,dpr,seed,levelHeight:height=Engine.FIELD_H,upperHeight:upper=Engine.FIELD_UPPER,planetIndex=0}){
+  lastLayout={w,h,x,y,scale,dpr,seed,levelHeight:height,upperHeight:upper,planetIndex};
   levelHeight=height;upperHeight=upper;
   k=scale;portX=Math.max(36,32/k);
   cv.width=Math.round(420*k*dpr);cv.height=Math.round(levelHeight*k*dpr);
   bg.width=Math.round(w*dpr);bg.height=Math.round(h*dpr);
   if(!ready)return;
   const g=art(bg,w,h);
-  felt.cache(seed);
+  if(planetIndex===0||!feltCached){felt.cache(seed);feltCached=true;}
+  if(planetIndex===1&&!sweetRequested){sweetRequested=true;sweet.onload=()=>{if(lastLayout?.planetIndex===1&&page==='pin'&&st.world===1){layout(lastLayout);syncFrames()}};sweet.onerror=()=>{sweetFailed=true};sweet.src='./assets/images/sweet-dream.webp'}
   plate.width=cv.width;plate.height=Math.ceil(cv.height*upperHeight/levelHeight);
   const still=art(plate,420,690);
   still.setTransform(cv.width/420,0,0,cv.height*upperHeight/(levelHeight*690),0,0);
-  felt.backdrop(still,0);
+  if(planetIndex===0)felt.backdrop(still,0);else if(planetIndex===1&&sweet.naturalWidth)still.drawImage(sweet,0,0,420,690);else planetPaper(still,planetIndex,seed);
   // Fill safe areas with an out-of-focus extension of the current set.
   const m=Math.max(w/420,h/levelHeight)*1.12;
-  g.fillStyle='#443627';g.fillRect(0,0,w,h);
+  g.fillStyle=planetIndex===2?'#222d4b':planetIndex===1?'#9e655d':'#443627';g.fillRect(0,0,w,h);
   g.save();g.filter='blur('+Math.round(18*dpr)+'px)';g.globalAlpha=.66;
-  g.drawImage(ground,w/2-m*210,h/2-m*415,m*420,m*1740);g.restore();
+  if(planetIndex===0)g.drawImage(ground,w/2-m*210,h/2-m*415,m*420,m*1740);else g.drawImage(plate,w/2-m*210,h/2-m*345,m*420,m*690);g.restore();
   // Extend the forest beyond the touch area, even on tall devices with a notch.
   g.save();g.translate(x,y);g.scale(k,k);
   const above=y/k,below=(h-y)/k-levelHeight;
@@ -91,7 +94,54 @@ function creekArt(){
    }
    g.restore()
   }
-  edges(above,false);edges(below,true);g.restore()
+  if(planetIndex===0){edges(above,false);edges(below,true)}g.restore()
+ }
+ // One organic paper set per destination; no per-frame texture composition.
+ function planetPaper(g,p,seed){
+  const r=stream(seed^0x439e7e),night=p===2;
+  g.fillStyle=stops(g,0,690,night?['#242947','#3e5970','#496d72','#284859']:['#c99fbc','#f3bfbe','#e8b58c','#c38964']);g.fillRect(0,0,420,690);
+  if(night){glow(g,210,62,115,'#a7d6ed6a');oval(g,210,62,34,34,'#fcf2c2');oval(g,226,47,33,33,'#323d5e')}
+  for(let row=0;row<4;row++){
+   const c=(night?['#445875','#426977','#4d7574','#3e6769']:['#ce9ca4','#e6ad99','#e7b882','#c9946c'])[row];
+   g.save();g.shadowColor='#151f3560';g.shadowOffsetY=5;g.shadowBlur=7;
+   g.beginPath();g.moveTo(0,690);
+   for(let x=0;x<=420;x+=6)g.lineTo(x,110+row*45+Math.sin(x*.018+row*1.7)*24);
+   g.lineTo(420,690);g.closePath();g.fillStyle=c;g.fill();g.restore()
+  }
+  // Woven low-contrast grain drawn only into the cached canvas; seeded edge foliage.
+  for(let i=0;i<3200;i++){const x=r()*420,y=r()*690;bar(g,x,y,x+2+r()*3,y+r()*2,.65,night?(i%2?'#b3d7c419':'#172b4e22'):'#ffe5b429')}
+  if(night){
+   const river='M210 115Q172 199 241 254T185 369T225 504T192 687';for(const [w,c] of [[84,'#264b65'],[76,'#527e93'],[66,'#89b8bd'],[3,'#d9e7d366']])path(g,river,null,c,w);
+  }
+  for(let side of [-1,1])for(let i=0;i<11;i++){
+   const x=210+side*(177+r()*29),y=118+i*50+r()*19;
+   g.save();g.shadowColor='#182c3566';g.shadowOffsetY=4;g.shadowBlur=4;
+   if(night){pine(g,x,y,40+r()*55,i%2?'#314b59':'#355f64','#263b50',false);pine(g,x+side*16,y+27,24+r()*33,'#537d75','#284959',false)}
+   else{stampPart(g,'flower',x,y,28+r()*26);stampPart(g,'bush',x,y+18,55+r()*28)}
+   g.restore();
+   if(night){for(let j=0;j<4;j++){const xx=x-side*r()*32,yy=y-r()*30;glow(g,xx,yy,9,'#e6ef9d99');oval(g,xx,yy,1.8,1.8,'#fff4b5')}}
+  }
+  if(night){for(let i=0;i<35;i++){const x=r()*420,y=r()*110;spark(g,x,y,2+r()*3,.8,'#e4f6da')}}
+ }
+ function planetPeg(g,p,index){
+  const {x,y,r}=p;g.save();g.shadowColor='#32203588';g.shadowOffsetY=3;g.shadowBlur=3;
+  if(index===1){oval(g,x,y+1,r,r,'#bb6c58','#fff1cd',1.4);oval(g,x-1,y-2,r*.81,r*.73,'#f4b390','#f9d8bb',1.1);for(let i=0;i<4;i++)oval(g,x+Math.cos(i*2.4)*r*.52,y+Math.sin(i*2.4)*r*.52,1.7,1.7,'#fff2d0')}
+  else{path(g,'M'+x+' '+(y-r)+'L'+(x+r*.82)+' '+y+'L'+x+' '+(y+r)+'L'+(x-r*.82)+' '+y+'Z','#8dbbbf','#d3ece3',1.5);bar(g,x,y-r,x,y+r,1,'#d6f5e5');glow(g,x,y,r*1.3,'#99efe54a')}
+  g.restore()
+ }
+ function planetMechanics(g,s,t){
+  if(s.planet.kind==='slow')for(const z of s.planet.zones){
+   g.save();g.globalAlpha=.38;oval(g,z.x,z.y,z.rx,z.ry,'#fff1e8','#e3b3ca',2);
+   for(let j=0;j<8;j++){const a=j*Math.PI/4;oval(g,z.x+Math.cos(a)*z.rx*.68,z.y+Math.sin(a)*z.ry*.6,z.rx*.31,z.ry*.36,'#ffe9ee')};g.restore();
+   g.save();g.setLineDash([4,5]);oval(g,z.x,z.y,z.rx,z.ry,null,'#8d506b',1.9);g.restore();
+   label(g,'棉糖雲・緩速',z.x,z.y-z.ry+9,12,'#fff4e4','center',110);
+  }
+  if(s.planet.kind==='portal')for(let i=0;i<s.planet.zones.length;i++){
+   const z=s.planet.zones[i],r=z.r;glow(g,z.x,z.y,43,'#b5a0ff99');oval(g,z.x,z.y,r+4,r+4,'#435280','#f4e3ff',2);
+   oval(g,z.x,z.y,r,r,'#332b66','#b7a0ed',2);g.save();g.translate(z.x,z.y);g.rotate(t*.38+i*Math.PI);
+   for(let j=0;j<3;j++){g.rotate(TAU/3);path(g,'M0 -14 Q20 -8 0 2 Q-10 8 -3 12',null,'#d9c4ff',2)}
+   g.restore();label(g,'月門 '+(i+1),z.x,z.y-r-12,13,'#f8e3ff','center',75)
+  }
  }
  function road(g,a,pending){
   let pts=a.points;if(pts.length<2||a.total<1)return;
@@ -157,7 +207,20 @@ function creekArt(){
   const busy=s.skillNotice>0&&!s.train,drop=s.dropToy;
   const toss=drop&&!s.train?companionThrowPose(drop,s.side,s.time):{play:false,age:99,x:52};
   const {play,age,x}=toss,train=s.train&&s.time<51.4;
-  const y=497-(busy?Math.abs(sin(t*7))*5:0)-(train?8*Math.abs(sin(t*7)):0);
+  let y=497-(busy?Math.abs(sin(t*7))*5:0)-(train?8*Math.abs(sin(t*7)):0);
+  if(isFirstChild(s.follower)&&!smallMotion.matches){
+   // Do not start the entrance clock mid-turn; only draw after the scene is visible.
+   if(turning)return;
+   if(s.firstChildArrivalAt==null)s.firstChildArrivalAt=performance.now()+300;
+   const u=(performance.now()-s.firstChildArrivalAt)/720;
+   if(u<0)return;
+   if(u<1){
+    g.save();g.globalAlpha=Math.sin(Math.PI*clamp(u,0,1));glow(g,x,y+29,35,'#ffe3ad9e');oval(g,x,y+29,28,8,null,'#fff5c7',2.6);g.restore();
+    if(u<.19)return;
+    y-=Math.sin(Math.PI*clamp((u-.19)/.81,0,1))*16;
+   }
+  }
+  oval(g,x,526,22,5,'#292a315e');
   s.companionPose={x,y:y+6};
   const readySkill=s.running&&!s.train&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested;
   glow(g,x,y,33,(busy||readySkill)?'#ffcc73b2':'#fff1d434');
@@ -247,7 +310,7 @@ function creekArt(){
   for(let i=0;i<5;i++)label(g,s.colors[i],41+i*32,60,14,cream,'center',31);
   label(g,(s.running&&threadTotal(st.shuttle.loose)+unpaid>=100?'100':Math.min(100,threadTotal(st.shuttle.loose)+unpaid))+'/100',221,60,13,cream,'center',57);
   label(g,timer===60?'01:00':'00:'+String(timer).padStart(2,'0'),309,27,24,timer<=10?gold:cream,'center',83);
-  label(g,s.running?'收成 +'+collected:'初願星',307,55,14,collected>=Fiber.goal?gold:cream,'center',95);
+  label(g,s.running?'收成 +'+collected:s.planet.name,307,55,14,collected>=Fiber.goal?gold:cream,'center',95);
   brush(g,'pause',388,32,36);
   const wait=s.train&&!s.finalLaunch&&s.time>=Engine.TRAIN_READY;
   for(const i of [0,1]){
@@ -463,7 +526,7 @@ function creekArt(){
   g.save();g.resetTransform();g.drawImage(plate,0,0);g.restore();
   g.save();g.translate(0,-scroll);
   if(scroll<636){
-   felt.scene(g,motion);
+   if(s.planetIndex===0)felt.scene(g,motion);else planetMechanics(g,s,motion);
   feverGold(g,s,motion);
   for(let i=0;i<16;i++)brush(g,'twinkle',18+(i*179)%382,59+(i*43)%460,3+i%5,0,0,.44+.33*Math.sin(i+motion*1.7));
   const idle=!s.running&&!s.finished;
@@ -473,7 +536,7 @@ function creekArt(){
    g.globalAlpha=1;
    if(idle&&((p.y>=459&&p.y<=530&&(p.x>335||p.x<85))||demo.some(([x,y])=>Math.hypot(x-p.x,y-p.y)<39)||Math.hypot(p.x-210,p.y-354)<55||p.y>519))g.globalAlpha=fade;
    const size=2*p.r+.8;
-   stampPart(g,'peg',p.x,p.y,size*1.23);
+   if(s.planetIndex===0)stampPart(g,'peg',p.x,p.y,size*1.23);else planetPeg(g,p,s.planetIndex);
    if(p.moving)brush(g,'twinkle',p.x,p.y-3,9)
   }
   g.globalAlpha=1-fade;
@@ -501,8 +564,8 @@ function creekArt(){
    for(let j=-1;j<=1;j++){g.beginPath();g.moveTo(112,407+7*j);g.bezierCurveTo(146,340+j*6,167,401+6*j,x,y);g.lineWidth=1.6;g.stroke()}
    g.restore();
    if(!s.intro){glow(g,x,y,49,'#fdd99d77');stampPart(g,'orb',x,y,64)}
-   label(g,'初願星',210,388,25,cream);
-   label(g,'一起去收毛絮吧！',210,417,15,gold);g.restore()
+   label(g,s.planet.name,210,388,25,cream);
+   label(g,s.planetIndex===0?'一起去收毛絮吧！':s.planet.mechanic+'・一起去收毛絮！',210,417,15,gold);g.restore()
   }
   if(!b)header(g,s,motion);
   juiceNotice(g,s,motion);

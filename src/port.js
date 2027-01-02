@@ -5,7 +5,7 @@ const jump=(title,key,cl='')=>btn(title,'go',cl,key);
 const title=(h,s='')=>'<div class="title"><h2>'+h+'</h2><p>'+s+'</p></div>';
 function toast(s,ms=2000){clearTimeout(toastTime);$('alert').textContent=s;$('alert').classList.add('up');toastTime=setTimeout(()=>$('alert').classList.remove('up'),ms)}
 function hud(){
- const onField=page==='pin'&&st.world===firstPlanet;
+ const onField=page==='pin'&&isStoryPlanet(st.world);
  document.body.classList.toggle('firstWish',onField);document.body.dataset.page=page;
  if(onField)$('resources').replaceChildren();
  else $('resources').innerHTML=[['yarn',st.balls,'星塵毛球','yarn'],['fluff',st.fluff,'星塵毛','yarn'],['gem',st.boxes,'星願碎片','map']].map(([i,n,h,k])=>'<button title="'+h+'" data-act="'+(k==='map'?'map':'go')+'" data-v="'+k+'">'+icon(i)+'<span>'+h+'</span><b>'+n+'</b></button>').join('');
@@ -24,10 +24,10 @@ function closeModal(resume=true){
 function go(k){
  if(st.pendingBirth&&k!=='pin')return;
  if(orb){pauseGame();return}
- if(k==='pin'&&st.world===firstPlanet)creek.visit();
+ if(k==='pin'&&isStoryPlanet(st.world))creek.visit();
  closeModal(false);stopRoom();stopPortMotion();cancelInputs();page=k;setMusicScene(k);$('panel').hidden=k==='pin';$('game').hidden=k!=='pin';$('panel').innerHTML='';$('panel').scrollTop=0;
  hud();
- if(k==='pin'&&st.world===firstPlanet)creek.resize();
+ if(k==='pin'&&isStoryPlanet(st.world))creek.resize();
  else if(k==='pin'){sizeTable();paintBoard(st.world);renderBoard(0)}
  else if(k==='home')home();
  else if(k==='port')port();

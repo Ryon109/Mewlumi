@@ -133,7 +133,7 @@ function portGardenMarkup(cats,total=cats.length,away=0,defer=false){
  '<div class="portResidents" role="group" aria-label="在庭園等候的星糰喵">'+slots+'</div>'+
  '<img class="portBoxLip" src="./assets/images/port-box-lip.webp" alt="" aria-hidden="true" '+(residents.some(v=>v.motion==='box')?'':'hidden')+'> '+
  (!residents.length?'<div class="portEmpty"><h3>'+(away?'小旅人正在出遊':'庭園正在等第一位小旅人')+'</h3><p>'+(away?'牠們很快就會回到星願港。':'等你編織出新的星糰喵，牠就會在這裡生活。')+'</p>'+(away?jump('查看旅途','box','portLeaf'):'<small>✦ 點背景的星願列車出發</small>')+'</div>':'')+
- '<div class="portGardenFoot">'+btn('委託公告欄','missionBoard','portLeaf')+btn('自由出遊','missionDetail','portLeaf outingLeaf','outing|outing')+jump('星願箱','box','portLeaf')+'</div></section>'
+ '<div class="portGardenFoot">'+btn('<img src="./assets/images/port-notice.svg" alt=""><span>委託公告欄</span>','missionBoard','portLeaf sceneProp')+btn('<img src="./assets/images/mission-travel-basket.webp" alt=""><span>自由出遊</span>','missionDetail','portLeaf sceneProp outingLeaf','outing|outing')+jump('<img src="./assets/images/port-mailbox.svg" alt=""><span>星願箱</span>','box','portLeaf sceneProp')+'</div></section>'
 }
 // Connected safe spots around paths, beds and wooden platforms. Cats travel briefly
 // between unoccupied neighbours without inventing or mutating any saved characters.

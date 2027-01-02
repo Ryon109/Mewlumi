@@ -37,7 +37,7 @@ function creekParty(){
 const creek=(()=>{
  const field=$('field'),scene=$('creek'),artwork=creekArt(),live=$('creekLive');
  let s,seed,party,selected,accumulator=0,gesture=null,view,ready=false,loading=false,blocked=false,lastDraw=-100;
- const active=()=>page==='pin'&&st.world===firstPlanet;
+ const active=()=>page==='pin'&&isStoryPlanet(st.world);
  const canPlay=()=>active()&&ready&&!blocked&&!turning&&$('cover').hidden&&!suspended&&!s?.birthTransition&&!['birth','newborn'].includes(s?.loom.winding?.mode);
  function cancel(){
   gesture=null
@@ -129,13 +129,13 @@ const creek=(()=>{
   selected=party.find(c=>c.id===prior)||party[0];
   const companion=tailAbility[selected.o.star];
   // Fiber places the starting bubbles and reserves the prop footprints.
-  s=Engine.create(seed,companion,0);
+  s=Engine.create(seed,companion,st.world);
   Fiber.attach(s,seed,true);s.polish=true;s.follower=selected;accumulator=0;cancel();inputs();
   if(!loading){
    loading=true;
    artwork.load(()=>{ready=true;$('loadingCreek').hidden=true;if(active())resize()})
   }
-  live.textContent='初願星，點左或右拱門開始。畫線讓星梭穿過泡泡。';
+  live.textContent=s.planet.name+'，點左或右拱門開始。'+s.planet.desc;
   $('talent').disabled=false;describe()
  }
  function resize(){
@@ -152,7 +152,7 @@ const creek=(()=>{
   $('rotateHint').hidden=!blocked;
   if(blocked){blur();return}
   const x=left+(width-420*scale)/2,y=top+(height-levelHeight*scale)/2;
-  view={w,h,x,y,scale,seed,levelHeight,upperHeight,dpr:Math.min(matchMedia('(pointer:coarse)').matches?1.5:2.5,devicePixelRatio||1,2400/Math.max(w,h))};
+  view={w,h,x,y,scale,seed,planetIndex:s.planetIndex,levelHeight,upperHeight,dpr:Math.min(matchMedia('(pointer:coarse)').matches?1.5:2.5,devicePixelRatio||1,2400/Math.max(w,h))};
   Object.assign(field.style,{left:x+'px',top:y+'px',width:420*scale+'px',height:levelHeight*scale+'px'});
   const center=y=>100*y*upperHeight/690/levelHeight+'%';
   for(const id of ['west','east'])$(id).style.top=s.loom.winding?'':center(117);
@@ -275,12 +275,12 @@ const creek=(()=>{
   if(!active()||!s||!ready||s.birthTransition||s.loom.winding)return;
   if(s.finished){if(s.receipt)return result();return}
   const playing=s.running||!!s.intro;
-  const text=playing?'暫停中　·　剩 '+Math.ceil(60-s.time)+' 秒':'第一關　·　初願星';
+  const text=playing?'暫停中　·　剩 '+Math.ceil(60-s.time)+' 秒':'第 '+(s.planetIndex+1)+' 關　·　'+s.planet.name;
   popup('<h2>'+text+'</h2>'+
-   (playing?colorRow(s.colors):'<p>'+(selected.guest?'還沒有貓咪？先找個朋友陪你玩！':'今天想跟誰一起出發？')+'</p>'+colorRow())+
+   (playing?colorRow(s.colors):'<p>'+(selected.guest?'還沒有貓咪？先找個朋友陪你玩！':'今天想跟誰一起出發？')+'</p>'+colorRow())+'<p>'+safe(s.planet.mechanic+'：'+s.planet.desc)+'</p>'+
    '<div class="pauseSkill"><small>跟隨夥伴・願星之力</small><b>'+safe(selected.name)+'　·　'+Engine.SKILLS[s.companion]+'</b><p>'+Engine.SKILL_DESC[s.companion]+'</p></div>'+
-   btn(playing?'繼續遊戲':'回到溪谷','creekPlay','primary')+
-   '<div class="notes">'+btn(vol.mute?'開啟聲音':'靜音','sound')+btn('毛線籃','basket')+btn('設定・地圖','routeHub')+(!playing?btn('誕生秘密','qiBirthSecret')+btn('願星技能','qiSkills')+(!st.born?btn('領初願之子','qiFirstClaim'): ''):'')+'</div>'+
+   btn(playing?'繼續遊戲':'回到星球','creekPlay','primary')+
+   '<div class="notes">'+btn(vol.mute?'開啟聲音':'靜音','sound')+btn('毛線籃','basket')+btn('設定・地圖','routeHub')+(!playing?btn('誕生秘密','qiBirthSecret')+btn('願星技能','qiSkills')+(!st.born&&st.world===firstPlanet?btn('領初願之子','qiFirstClaim'): ''):'')+'</div>'+
    '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線帶星梭去找毛絮。</p><p>綠燈存球，金燈一次放出。願星之力滿了，點貓咪施放。</p><p>列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
   const sound=q('#modal [data-act="sound"]');
   sound.onclick=()=>{sound.textContent=vol.mute?'靜音':'開啟聲音'}
@@ -310,7 +310,7 @@ const creek=(()=>{
   const won=Fiber.passed(s);
   popup('<h2>'+(won?'大豐收！':'收成囉！')+'</h2><p>'+(s.landing>=0?'列車 ×'+s.mul:'列車到站')+'</p>'+
    '<div class="equation">+'+total+' 束</div>'+colorRow(s.receipt.colors)+
-   '<p>'+(made?'織好 '+made+' 顆毛線球！　':'')+'下一球 '+threadTotal(b.loose)+' / 100</p>'+threadBar(b.loose)+
+   (s.unlockedNext?'<p class="planet-unlock">✦ 新星球已解鎖：'+safe(worlds[s.planetIndex+1][0])+'！回港搭乘星願列車。</p>':'')+'<p>'+(made?'織好 '+made+' 顆毛線球！　':'')+'下一球 '+threadTotal(b.loose)+' / 100</p>'+threadBar(b.loose)+
    (foreign||fault?'<p>未存入瀏覽器，請匯出備份。</p>'+btn('匯出備份','export','pill'):'')+
    (b.yarn.length?btn('編織星糰喵','creekBirth','primary'):'')+btn('再玩一局','creekAgain','primary')+'<div class="notes">'+btn('毛線籃','basket')+btn('設定','settings')+'</div>'+leaf(),'crease',()=>{
     if(s.finished)s.resetAfterResult=true
@@ -343,6 +343,7 @@ const creek=(()=>{
    cancel();
    if(!s.reserve&&(s.loom.board||s.loom.pending.length))return;
    if(depositTrain(s,st.shuttle)){
+    s.unlockedNext=harvestPlanetProgress(st,s.planetIndex,s.receipt.total);
     artwork.paint(s,gameTime);
     const stored=!foreign&&persist();
     fx('confirmation_002',.6);
