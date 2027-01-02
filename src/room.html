@@ -312,12 +312,15 @@ for(let s of [-1,1])for(let j of [-1,1]){
  faces(F,offset,0)
 }
 const count=mobile?51000:100000;
-let F=new Float32Array(count*4*stride),cursor=0;
+// Preserve the original shuffled prefix and RNG sequence exactly.
+const visibleFibres=Math.floor(count*(mobile?.42:.57));
+let F=new Float32Array(visibleFibres*4*stride),cursor=0;
 function gen(){
  let k=0;
  for(let i=0;i<count;i++){
   const target=(i+rnd())/count*total;
   while(k<tri.length-1&&tri[k][0]<target)k++;
+  if((i*29009)%count>=visibleFibres){for(let j=0;j<9;j++)rnd();continue}
   let [,a,b,c,fuzz]=tri[k],u=rnd(),v=rnd();
   if(u+v>1){u=1-u;v=1-v}
   const val=j=>S[a+j]*u+S[b+j]*v+S[c+j]*(1-u-v);
@@ -1068,9 +1071,10 @@ function eachFriend(cb){
 }
 let historyStack=[],W=1,H=1,m=1,lastT=0;
 const progs=[bg,sh],locations=progs.map(()=>({}));
+let detail=1,slowFrames=0;
 function resize(){
  W=Math.max(c.clientWidth,1);H=Math.max(c.clientHeight,1);
- const ratio=Math.min(devicePixelRatio||1,birthMode?1.25:2,Math.sqrt((birthMode?750000:1780000)/(W*H)));
+ const ratio=Math.min(devicePixelRatio||1,birthMode?1.25:mobile?1.5*detail**.4:2,Math.sqrt((birthMode?750000:1780000)/(W*H)));
  c.width=Math.round(W*ratio);c.height=Math.round(H*ratio)
 }
 function placeCat(o){
@@ -1393,6 +1397,10 @@ function fitNewbornCamera(o){
 }
 const drawFurniture=birthMode?()=>{}:furnish();
 function draw(dt){
+ if(mobile&&!birthMode&&detail===1){
+  slowFrames=dt>.031?slowFrames+(dt>.075?3:1):Math.max(0,slowFrames-1);
+  if(slowFrames>=10){detail=.55;resize()}
+ }
  if(W!==c.clientWidth||H!==c.clientHeight)resize();
  lens(W,H,dt);az=cam.az;el=cam.el;focus=cam.f;m=cam.m;
  eachFriend(o=>{
@@ -1417,7 +1425,7 @@ function draw(dt){
   gl.uniform1f(locations[1].fibre,0);gl.bindVertexArray(solid);gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_SHORT,0);
   if(birthMode){gl.enable(gl.BLEND);gl.depthMask(false)}
   gl.uniform1f(locations[1].fibre,1);gl.bindVertexArray(fibers);
-  gl.drawArrays(gl.LINES,0,Math.floor(count*(mobile?.42:.57))*4);
+  gl.drawArrays(gl.LINES,0,Math.floor(visibleFibres*detail)*4);
   if(birthMode)gl.depthMask(true)
  }
 }
@@ -1899,7 +1907,10 @@ function lens(w,h,dt){
  let k=1-Math.exp(-14*dt);
  if(orbitCat){cam.ta=0;cam.te=birthMode?.30:.415;}cam.w=w;cam.h=h;cam.az=mix(cam.az,cam.ta,k);cam.el=mix(cam.el,cam.te,k);cam.zoom=mix(cam.zoom,cam.tz,k);
  if(firstPerson){cam.te=clamp(cam.te,.055,.22);cam.tz=1.7;}
- let q=orbitCat?world[focused]:null;cam.cx=mix(cam.cx||0,q?q.x:firstPerson?roomX:0,k);cam.cz=mix(cam.cz||0,q?q.z:firstPerson?roomZ:0,k);cam.f=mix(cam.f,q?q.y+(birthMode?1.02:.65):firstPerson?.68:1.47,k);cam.m=(orbitCat?Math.min(w/10.55,h/6.63):Math.max(w/10.0,h/6.15))*cam.zoom
+ let q=orbitCat?world[focused]:null;cam.cx=mix(cam.cx||0,q?q.x:firstPerson?roomX:0,k);cam.cz=mix(cam.cz||0,q?q.z:firstPerson?roomZ:0,k);cam.f=mix(cam.f,q?q.y+(birthMode?1.02:.65):firstPerson?.68:1.47,k);// Portrait phones previously used a height-cover crop; width determines the view of the actual room.
+ const portraitRoom=!orbitCat&&!firstPerson&&!birthMode&&w<760&&h>w*1.18;
+ const fieldOfView=portraitRoom?Math.min(w/8.85,h/6.15):Math.max(w/10.0,h/6.15);
+ cam.m=(orbitCat?Math.min(w/10.55,h/6.63):fieldOfView)*cam.zoom
 }
 function project(x,y,z){
  const {az,el,w,h,m,f}=cam;
@@ -2135,16 +2146,18 @@ const dustPool=Array.from({length:48},()=>{let e=document.createElement('i');e.h
 function starDust(){let n=0;for(let p of world){if(p.starGlow<.08)continue;let q=engine===paper?project(p.x+.4*(p.bodySize||1),p.y+1.3*(p.bodySize||1),p.z):p.starScreen;if(!q)continue;for(let j=0;j<8;j++){let e=dustPool[n++],f=(clock*.7+j/8)%1,a=j*2.4+clock*.4,r=5+f*29;e.hidden=false;e.style.left=(q.x+cos(a)*r)+'px';e.style.top=(q.y+sin(a)*r-f*15)+'px';e.style.opacity=(p.starGlow*(1-f)*1.35).toFixed(2);e.style.scale=String(.55+f*.6)}}for(;n<dustPool.length;n++)dustPool[n].hidden=true;}
 let outdoorCache=[0,0,0,0],outdoorStamp=-1;
 function outdoorState(){let d=new Date(),stamp=Math.floor(d.getTime()/60000);if(stamp===outdoorStamp)return outdoorCache;outdoorStamp=stamp;let h=d.getHours()+d.getMinutes()/60,day=Math.max(0,Math.min(1,(h-5.5)/1.5,(19.5-h)/1.5)),dusk=Math.max(0,1-Math.min(Math.abs(h-6.5),Math.abs(h-18.5))/1.5),slot=Math.floor(stamp/120),r=(Math.sin(slot*127.1)*43758.5453)%1;r=(r+1)%1;outdoorCache=[day,dusk,r<.23?1:r<.42?.45:0,r>.94?1:0];return outdoorCache;}
+let roomFrame;
 function tick(t){
- requestAnimationFrame(tick);if(document.hidden||t-prevTime<(birthMode?32:15.3))return;
+ roomFrame=requestAnimationFrame(tick);if(document.hidden||t-prevTime<(birthMode?32:15.3))return;
  let dt=Math.min(.083,(t-prevTime)/1000);prevTime=t;
  let n=Math.max(1,Math.ceil(dt*80));for(let j=0;j<n;j++){clock+=dt/n;physics(dt/n)}
  walkRoom(dt);animateHand(dt);try{engine.draw(dt)}catch(error){console.warn(error);if(engine!==paper)fallback()}
  portalStep();drawPortalMists();starDust();drawFive();drawStars();
  for(let i=0;i<6;i++){
-  let p=world[i],el=$('mark'+i);if(!p){el.hidden=true;continue}
+  let p=world[i],el=$('mark'+i);if(!p){if(!el.hidden)el.hidden=true;continue}
   let nap=(p.state==='sleep'||p.state==='nest'||p.state==='sidesleep')&&!p.pet&&p.age>1.8;
-  el.hidden=!((p.dizzyHeld||(p.dizzyUntil||0)>clock)||nap||p.happy>.2||p.soft>.6||(p.angryUntil||0)>clock);
+  const hide=!((p.dizzyHeld||(p.dizzyUntil||0)>clock)||nap||p.happy>.2||p.soft>.6||(p.angryUntil||0)>clock);
+  if(el.hidden!==hide)el.hidden=hide;
   if(!el.hidden){let q=project(p.x,p.y+(nap?1.12:1.45)-p.soft*.46,p.z);el.style.left=(q.x+.49*q.s)+'px';el.style.top=(q.y-7*sin(t*.005))+'px';el.textContent=(p.dizzyHeld||(p.dizzyUntil||0)>clock)?'💫':(p.angryUntil||0)>clock?'💢':nap?'ᶻ ᶻ':'♥'}
  }
 }
@@ -2171,6 +2184,7 @@ const modes=[['pet','✋','手手'],['wand','🪶','逗貓棒'],['star','☆','�
  try{
   let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'low-power'});
   if(!gl)throw Error('WebGL2 unavailable');
+  window.disposeMewRoom=()=>{cancelAnimationFrame(roomFrame);canvas.removeEventListener('webglcontextlost',fallback);gl?.getExtension('WEBGL_lose_context')?.loseContext()};
   engine=initFelt(canvas,gl,()=>{},()=>{},()=>{},soundLab);engine.show();if(birthMode)bridge.rendered?.();canvas.addEventListener('webglcontextlost',fallback)
  }catch(e){console.warn(e);fallback()}
  cards();$('intro').hidden=true;requestAnimationFrame(tick)

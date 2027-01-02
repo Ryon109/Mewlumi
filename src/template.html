@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17193f">
+<title>星糰喵：星願奇蹟 ｜ 初願星・星梭與毛絮</title>
+{{styles}}</head><body>
+<div id="boot" role="status">
+ <article>
+  <svg aria-hidden="true" viewBox="0 0 108 101" fill="none" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M10 53 8 13Q9 8 14 11L37 25Q56 20 70 25L94 10Q99 8 99 14L98 53C112 105-4 105 10 53Z" fill="#ffefd2" stroke="#d69762" stroke-width="3"/>
+   <path d="M13 19 29 29 15 38ZM93 19 78 30 92 37Z" fill="#f39485"/>
+   <path d="M53 10 58 21 70 23 61 32 63 44 53 38 42 44 44 32 35 23 48 21Z" stroke="#e4a042" fill="#ffc547" stroke-width="2"/>
+   <g fill="#472f4a"><circle cx="33" cy="55" r="4.7"/><circle cx="74" cy="55" r="4.7"/></g>
+   <path d="M46 66Q50 71 54 64Q58 71 62 66" stroke="#6b4253" stroke-width="2.6"/>
+   <path d="M50 60H58L54 65Z" fill="#eb928d"/>
+  </svg>
+  <div class="name">Mewlumi</div>
+  <h1 id="boot-title">初願星 · 星梭與毛絮</h1>
+  <p id="boot-message">正在翻開星願之書…<br>如果停在這裡，請重新整理網頁。</p>
+  <p id="boot-note"></p>
+  <a id="retry" href="" hidden>重新載入</a>
+ </article>
+</div>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header id="top">
+ <button class="mark" data-act="story" aria-label="翻開星願繪本"><i data-icon="cat"></i><em>Mewlumi</em></button>
+ <div id="resources"></div>
+ <div class="tools">
+ <button class="circle help" data-act="help" title="怎麼玩" aria-label="怎麼玩">?</button>
+ <button class="circle" data-act="sound" title="聲音" aria-label="聲音" id="sound"></button>
+ <button class="circle" data-act="settings" title="設定與存檔" aria-label="設定與存檔" data-icon="gear"></button>
+ </div>
+</header>
+<main>
+<section id="game" aria-label="心願彈珠檯">
+ <div id="creek" aria-label="第一關・初願星">
+  <canvas id="valley" aria-hidden="true"></canvas>
+  <div id="field">
+   <canvas id="current" aria-label="點左或右拱門發射，在星梭前方畫線引導"></canvas>
+   <button id="west" aria-label="左側發射"></button><button id="east" aria-label="右側發射"></button>
+   <button id="weaveDex" hidden>星球圖鑑</button>
+   <button id="rest" aria-label="暫停與遊戲說明"></button>
+   <button id="threadBag" aria-label="毛線籃"></button>
+   <button id="talent" aria-label="選擇跟隨夥伴與願望之力"></button>
+   <button id="companionSkill" aria-label="願星之力滿了，點貓咪施放" hidden></button>
+   <span id="creekLive" role="status"></span>
+  </div>
+  <div id="rotateHint" hidden>請直握手機或放大視窗<br>回來後可繼續遊戲</div>
+  <div id="loadingCreek">初願星　✦　正在翻開星光溪谷</div>
+ </div>
+ <canvas id="vista" aria-hidden="true"></canvas>
+ <button id="fold" data-act="turn" aria-label="翻頁回星願港"><i data-icon="home"></i>星願港</button>
+ <aside id="left">
+  <div class="logo">
+   <h1 aria-label="星糰喵"><span>星</span><span>糰</span><span>喵</span></h1>
+   <span class="sp1">✦</span><span class="sp2">✧</span><span class="sp3">✦</span>
+   <div class="ribbon"><b>星願奇蹟</b></div>
+  </div>
+  <button class="mascot" data-act="hello" aria-label="摸摸三花喵">
+   <div class="haze"></div>
+   <svg class="cloud" viewBox="0 0 300 100" aria-hidden="true">
+    <defs><linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#fff5d9"/><stop offset=".53" stop-color="#fbe3dc"/><stop offset=".86" stop-color="#d4bfe6"/><stop offset="1" stop-color="#ac97cf"/></linearGradient></defs>
+    <path d="M19 71C-1 65 2 33 32 36C34 13 66 4 86 20C105 -4 135 0 155 12C194 -1 239 3 252 34C294 21 314 71 272 78C236 101 69 102 19 71Z" fill="url(#cloud)" stroke="#ffefd9" stroke-width="2"/>
+    <path d="M22 66Q40 85 69 71Q95 90 125 82Q155 95 197 79Q227 88 253 68Q264 76 281 65" fill="none" stroke="#fffcfb" stroke-width="2" opacity=".67"/>
+    <ellipse cx="137" cy="46" rx="99" ry="17" fill="#a4607844"/>
+   </svg>
+   <img id="mascot-image" draggable="false" alt="">
+   <i class="speck">✦</i><i class="speck">✧</i><i class="speck">✦</i>
+  </button>
+  <button class="link bookBtn" data-act="story"><i data-icon="book"></i>星願繪本</button>
+ </aside>
+ <div id="machine"><canvas id="cabinet" aria-hidden="true" width="1000" height="1520"></canvas><canvas id="table" width="1000" height="1520" aria-label="往下拉再放開發射。點左右兩側操作擋板。"></canvas></div>
+ <aside id="right">
+  <div id="course">
+   <button id="planet" data-act="map"></button>
+   <div class="seam"></div>
+   <div id="scorebox"><div class="marks"><span id="label">本球分數</span><b id="combo"></b></div><strong id="score">0</strong>
+    <div class="record"><svg width="19" height="18" viewBox="0 0 24 22" aria-hidden="true"><path d="M6 5H1Q1 13 8 13M18 5H23Q23 13 16 13M12 15V20M7 20H17" stroke="#ffdb86" stroke-width="2" fill="none"/><path d="M5 2H19Q19 15 12 16Q5 15 5 2" fill="#ffcf70"/><path d="M9 5V8" stroke="#fff5cc" stroke-width="2"/></svg>最高紀錄 <b id="best">0</b></div>
+   </div>
+   <div id="meter"></div>
+  </div>
+  <div id="launchers">
+   <button class="flipper" data-side="0" aria-label="左擋板">L</button>
+   <button class="gold" id="fire" data-act="fire"></button>
+   <button class="flipper" data-side="1" aria-label="右擋板">R</button>
+  </div>
+  <button class="wind" id="wind" data-act="wind"></button>
+  <div class="keys"><span><kbd>A</kbd><kbd>D</kbd> 擋板</span><span><kbd>空白</kbd> 蓄力</span></div>
+ </aside>
+</section>
+<section id="panel" hidden></section>
+</main>
+<footer hidden><nav aria-label="目的地"></nav></footer>
+<button id="pageMenu" data-act="routeHub" aria-label="設定與地圖"><span>✦</span> 設定・地圖</button>
+<div id="leafTurn" aria-hidden="true">✦　✧　✦</div>
+<div id="cover" hidden><div id="modal" role="dialog" aria-modal="true"></div></div>
+<div id="alert" role="status"></div>
+<input type="file" id="loadFile" accept=".mewsave,.json" hidden>
+<script defer src="./game.js?v=079perf1"></script>
+</body></html>

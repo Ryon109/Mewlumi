@@ -53,3 +53,49 @@ body[data-page="pin"] #pageMenu,body[data-page="home"]:has(.roomFrame) #pageMenu
 @media(prefers-reduced-motion:reduce){.rideTrain{animation:none;left:32%;top:36%}.planetRide,.wishMagic{animation:none;opacity:1}.planetRide.arriving .rideFog{animation:none;opacity:1}.planetRide.leaving,.wishMagic.leaving{opacity:0}}
 input[type=hidden]{display:none!important}
 .newbornFallback{display:flex;flex-direction:column;align-items:center;gap:7px;color:#ffefc8;text-shadow:0 2px 2px #584150}.newbornFallback img{width:min(53vw,205px);height:auto;filter:drop-shadow(0 9px 7px #7047526b)}.newbornFallback small{background:#5b425aa6;padding:4px 9px;border-radius:10px;font-size:12px}
+/* Portrait pause book: no negative-margin overlap, ample touch targets and scrolling. */
+.firstWish #modal.pauseBook{padding:36px 14px 16px;border-radius:19px;overflow-y:auto;overscroll-behavior:contain;max-height:100%;width:min(420px,100%);text-align:center}
+.firstWish #modal.pauseBook h2{font-size:clamp(20px,5.4vw,25px);letter-spacing:.4px;line-height:1.35;margin-bottom:14px}
+.pauseBook .pauseSkill{display:flex;flex-direction:column;gap:4px;background:#fff6dfb0;border:1px dashed #c9a989;border-radius:11px;padding:11px 9px;margin:12px 0}
+.pauseBook .pauseSkill small{color:#8b654a;font-size:12px}.pauseBook .pauseSkill b{font-size:15px;line-height:1.5}.firstWish #modal.pauseBook .pauseSkill p{margin:0;line-height:1.55;font-size:13px}
+.pauseBook .notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 14px;width:100%}
+.pauseBook .notes button{min-width:0;min-height:45px;line-height:1.4;padding:7px 5px;border:1px solid #ccb18d;border-radius:9px;background:#fff1d9;color:#6a4c40;font-size:14px;text-align:center}
+.pauseBook .primary{min-height:47px;width:100%;max-width:290px;padding:8px 14px;letter-spacing:1px;margin:12px auto}
+.pauseBook .corner{margin:12px 0 0!important;width:100%!important;height:auto!important;min-height:45px;padding:9px!important;border-radius:9px;background:linear-gradient(135deg,#ead2ac,#f7e9cd);border:1px solid #c5a17a;justify-content:center;align-items:center;font-size:14px;line-height:1.4;color:#6a4c40}
+.pauseBook .corner::before{display:none}.pauseBook .tips{margin:10px 0;text-align:left;padding:5px 8px}.pauseBook .tips summary{font-size:14px;font-weight:700;min-height:36px}
+.pauseBook .companions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:clamp(90px,26dvh,220px);scrollbar-width:thin;padding:3px}
+.pauseBook .companions button{display:grid;grid-template-columns:45px minmax(0,1fr);grid-template-rows:auto auto;gap:2px 4px;width:100%;min-width:0;min-height:58px;border:1px solid #d6b992;border-radius:9px;background:#fff7e6;text-align:left;padding:5px}
+.pauseBook .companions img{grid-row:1/3;max-width:42px;height:auto}.pauseBook .companions b{max-width:none;white-space:normal;overflow-wrap:anywhere;font-size:12px}.pauseBook .companions small{font-size:11px;line-height:1.3;white-space:normal}
+.pauseBook .companions [aria-pressed=true]{background:#ffe4b1}
+.pauseBook .crumbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:7px 0}.pauseBook .crumbs span{font-size:11px;line-height:1.3;min-height:50px;word-break:break-word}.pauseBook .crumbs img{width:26px}
+@media(max-height:650px){.firstWish #modal.pauseBook{padding-top:30px}.pauseBook .companions{max-height:125px}.pauseBook .notes button{min-height:42px;font-size:13px}}
+/* Scene-native train hit target: no oversized banner over the little house. */
+.portGarden .portSky{z-index:5}
+.portSky .portTrainEntry{pointer-events:auto;position:absolute;z-index:5;left:42%;top:16.5%;width:24%;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:0;background:none;color:#fff0cf;box-shadow:none;padding:0;animation:portTrainCruise 19s ease-in-out infinite;transform:none!important}
+.portTrainEntry .portTrain{position:static;left:auto;top:auto;width:100%;height:auto;animation:none!important;pointer-events:none;filter:drop-shadow(0 1px 5px #ffcb7bce)}
+.portTrainEntry span{font-size:clamp(9px,2.65vw,12px);font-weight:700;line-height:1.2;padding:2px 6px;background:#4b3b50b0;border-radius:10px;box-shadow:0 1px 3px #20183190;white-space:nowrap}
+@keyframes portTrainCruise{0%,64%,100%{left:43%;top:16.5%}80%{left:64%;top:13.6%}}
+@media(prefers-reduced-motion:reduce){.portSky .portTrainEntry{animation:none;left:43%}}
+.portGarden .portTouch.watering{left:64%;top:48%;width:20%;height:13%;z-index:205;background:transparent;pointer-events:auto;position:absolute}
+.portWaterDrop,.portWaterBloom{position:absolute;pointer-events:none;animation:portPourDrop .72s var(--delay,0s) ease-in both}
+.portWaterDrop{width:5px;height:10px;border-radius:55%;background:#b7e6f2;border:1px solid #fff7d8;box-shadow:0 0 5px #e0f1ff}
+@keyframes portPourDrop{from{transform:translateY(-12px);opacity:0}20%{opacity:1}to{transform:translate(var(--dropX,0px),42px);opacity:0}}
+.portWaterBloom{font-size:18px;text-shadow:0 0 8px #ffe8a3;color:#ffe9a4;animation:portWaterSpark .76s var(--delay) both}
+@keyframes portWaterSpark{0%{opacity:0;transform:scale(.6)}35%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:translateY(-18px) scale(.85)}}
+.portQiVisitor{position:absolute;left:89%;top:38%;z-index:212;width:18%;max-width:87px;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);background:none;color:#fff2cb;filter:drop-shadow(0 3px 5px #241c3a80);padding:0}
+.portQiVisitor img{width:100%;border-radius:50%;filter:drop-shadow(0 0 6px #f8d493)}.portQiVisitor span{white-space:nowrap;padding:3px 5px;font-size:11px;border:1px solid #e1b992;background:#4f4258c7;border-radius:10px}
+.portQiVisitor:hover,.portQiVisitor:active{transform:translate(-50%,-50%) scale(1.035)}
+
+/* Translate within the same containing blocks. Original paths remain for older WebKit. */
+@supports (translate:1cqw 1cqh){
+ .portSky,.planetRide{container-type:size}
+ .portSky .portTrainEntry{left:43%;animation-name:cruiseMotion}
+ @keyframes cruiseMotion{0%,64%,100%{translate:0 0}80%{translate:21cqw -2.9cqh}}
+ .planetRide .rideTrain{left:-30%;top:76%;animation-name:rideMotion}
+ @keyframes rideMotion{
+  0%{transform:rotate(-18deg) scale(1.06)}
+  60%{transform:translate(62cqw,-33cqh) rotate(-18deg) scale(.85)}
+  100%{transform:translate(96cqw,-54cqh) rotate(-10deg) scale(.3);opacity:.92}
+ }
+ @media(prefers-reduced-motion:reduce){.portSky .portTrainEntry,.planetRide .rideTrain{animation:none}}
+}
