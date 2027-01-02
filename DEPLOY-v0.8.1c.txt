@@ -1,0 +1,4 @@
+星糰喵：星願奇蹟 v0.8.1c
+Full：解壓縮全部檔案並覆蓋原 GitHub Pages 專案根目錄（index.html 在根目錄）。
+Patch：只適用 v0.8.1b Full，解壓覆蓋同名檔案，保留既有存檔。
+若部署工具支援整包請直接選新版 Full。部署前建議匯出 .mewsave 備份。

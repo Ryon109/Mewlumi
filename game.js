@@ -4375,14 +4375,40 @@ function updateJuice(s,dt){
  if(b&&s.time>=j.nextRoute&&!s.bubbles.some(q=>q.route))spawnRoute(s,b);
  if(b&&s.time>=j.nextKnot&&!j.knot)spawnKnot(s,b)
 }
+// Small optional encounter. Independent random stream preserves the existing
+// placement and reward RNG. Only the main, still-running star shuttle is eligible.
+const mouseEligible=b=>!!(b&&!b.echo&&b.gate<0&&b.y<DRAIN-43&&b.age>=.2);
+function attachMouse(s,seed){
+ const random=rng((seed^0x7a91ce35)>>>0),planned=random()<.25,side=random()<.5?-1:1;
+ s.mouse={status:planned?'waiting':'done',spawnAt:10+random()*21,side,x:side<0?76:344,y:side<0?405:323,deadline:0,changedAt:0,stolen:0};return s.mouse
+}
+function shooMouse(s){
+ const m=s.mouse;if(!m||m.status!=='active'||!s.running||s.paused||s.train||s.finished||s.time>=m.deadline)return false;
+ m.status='shoo';m.changedAt=s.time;return true
+}
+function tickMouse(s){
+ const m=s.mouse;if(!m||m.status==='done')return;
+ if(s.train||s.finished||s.time>=44){m.status='done';return}
+ if(m.status==='waiting'){
+  if(s.time>35){m.status='done';return}
+  if(s.time>=m.spawnAt&&s.balls.some(mouseEligible)){m.status='active';m.changedAt=s.time;m.deadline=s.time+3.8}
+  return
+ }
+ if(m.status==='active'&&s.time>=m.deadline){
+  const i=s.balls.findIndex(mouseEligible);
+  if(i>=0){const b=s.balls[i];m.stolen=1;m.stolenX=b.x;m.stolenY=b.y;s.balls.splice(i,1);s.relaunch=s.polish?.6:.23;s.dropToy=null;m.status='stolen'}
+  else m.status='retreated';
+  m.changedAt=s.time;
+ }else if(['shoo','stolen','retreated'].includes(m.status)&&s.time-m.changedAt>=.85)m.status='done'
+}
 function beginTrain(s){
- if(s.train)return;if(s.reserve){s.reserve.closed=true;s.reserve.count=0;s.reserve.signal=null}s.train=true;s.skillRequested=false;s.releaseQueue=[];s.finalAt=null;if(s.juice){s.juice.knot=null;s.juice.banner=null;s.juice.streak=0;s.bubbles=s.bubbles.filter(q=>!q.route&&!q.chainNeighbour)}s.balls=[];s.arrows=[];s.relaunch=0;s.fever=0;s.fx=0;s.finalLaunch=false;
+ if(s.train)return;if(s.mouse)s.mouse.status='done';if(s.reserve){s.reserve.closed=true;s.reserve.count=0;s.reserve.signal=null}s.train=true;s.skillRequested=false;s.releaseQueue=[];s.finalAt=null;if(s.juice){s.juice.knot=null;s.juice.banner=null;s.juice.streak=0;s.bubbles=s.bubbles.filter(q=>!q.route&&!q.chainNeighbour)}s.balls=[];s.arrows=[];s.relaunch=0;s.fever=0;s.fx=0;s.finalLaunch=false;
  let a=Math.floor(s.rand()*LANES),b=(a+1+Math.floor(s.rand()*(LANES-1)))%LANES;
  s.wagons[a]=3;s.wagons[b]=5;
  event(s,'星願列車到站！',W/2,DRAIN-50,'#ffe6a0');
 }
 function finish(s,index=-1){
- if(s.finished)return;s.finished=true;s.running=false;s.landing=index;s.mul=index>=0?s.wagons[index]:1;
+ if(s.finished)return;if(s.mouse)s.mouse.status='done';s.finished=true;s.running=false;s.landing=index;s.mul=index>=0?s.wagons[index]:1;
  s.balls=[];s.arrows=[];
 }
 function windDirection(s,index=0){return (Math.floor(s.time/2.8)+index)%2===0?1:-1;}
@@ -4414,7 +4440,7 @@ function update(s,dt){
  const simNow=s.time+(s.drainTime||0);
  if(s.polish&&s.releaseQueue?.length){for(const q of s.releaseQueue.filter(q=>q.at<=s.time))burstReserve(s,q.n,q.reason,q.index);s.releaseQueue=s.releaseQueue.filter(q=>q.at>s.time)}
  if(s.polish&&s.finalAt!=null&&simNow>=s.finalAt){s.finalAt=null;launch(s,s.finalSide)}
- if(s.reserve&&s.time>=44-1e-8&&s.time<TRAIN_AT)closeReserve(s);if(s.time>=TRAIN_AT)beginTrain(s);moveObstacles(s);
+ if(s.reserve&&s.time>=44-1e-8&&s.time<TRAIN_AT)closeReserve(s);if(s.time>=TRAIN_AT)beginTrain(s);tickMouse(s);moveObstacles(s);
  if(s.time>=DURATION&&(!s.reserve||(!s.finalLaunch||s.finalAt==null&&!s.balls.some(b=>!b.echo)))){finish(s,s.landing);return}
  if(s.gateVisuals?.length)s.gateVisuals=s.gateVisuals.filter(v=>simNow-v.at<.4);
  if(s.landing>=0)return;
@@ -4517,7 +4543,7 @@ function update(s,dt){
  if(!s.finished&&!s.train&&!s.balls.some(b=>!b.echo)){s.relaunch-=dt;if(s.relaunch<=0)launch(s,s.side)}
  if(!s.finished&&!s.train&&s.skillEnergy>=SKILL_MAX&&(!(s.polish&&s.reserve)||s.skillRequested))useSkill(s);
 }
-return {W,H,FIELD_H,FIELD_UPPER,TOP,DRAIN,TRAIN_CAPTURE,DT,DURATION,TRAIN_AT,TRAIN_READY,LANES,SKILL_MAX,LINE_MAX,COLORS,NAMES,SKILLS,SKILL_DESC,PLANETS,SOURCES,bubbleBirth,bubbleAppearance,environment,moveObstacles,windDirection,tryPortal,create,start,attachReserve,releaseReserve,closeReserve,select,manualLaunch,requestSkill,useSkill,gateHit,addArrow,addLine,linePath,closestPath,samplePath,spawnCluster,popBubble,update,launch,finish,beginTrain,distanceSegment,takeBubble,charge,spawnRoute,spawnKnot,hitKnot,chainContact};
+return {W,H,FIELD_H,FIELD_UPPER,TOP,DRAIN,TRAIN_CAPTURE,DT,DURATION,TRAIN_AT,TRAIN_READY,LANES,SKILL_MAX,LINE_MAX,COLORS,NAMES,SKILLS,SKILL_DESC,PLANETS,SOURCES,bubbleBirth,bubbleAppearance,environment,moveObstacles,windDirection,tryPortal,create,start,attachReserve,releaseReserve,closeReserve,select,manualLaunch,requestSkill,useSkill,gateHit,addArrow,addLine,linePath,closestPath,samplePath,spawnCluster,popBubble,update,launch,finish,beginTrain,attachMouse,shooMouse,tickMouse,mouseEligible,distanceSegment,takeBubble,charge,spawnRoute,spawnKnot,hitKnot,chainContact};
 })();
 
 
@@ -5149,6 +5175,7 @@ function creekArt(){
   c.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);return c
  }
  const birthArt={stone:new Image(),stroke:new Image()};
+ const mouseImages=Object.fromEntries(['idle','run','carry','flee'].map(p=>[p,new Image()]));
  const sweet=new Image();let sweetRequested=false,sweetFailed=false,lastLayout=null;
  const icons=[],felt=makeCascade(fiber,ground,brush,label,birthArt),stampPart=felt.pic;
  function load(cb){
@@ -5161,7 +5188,7 @@ function creekArt(){
   };
   fiber.src='./assets/images/fiber.webp';ground.src='./assets/images/felt.webp';
   fiber.onerror=ground.onerror=image.onerror=()=>{$('loadingCreek').innerHTML='找不到溪谷圖集，請重新解壓縮完整檔案。'};
-  image.src='./assets/images/creek.webp';birthArt.stone.src='./assets/images/birth-stone.webp';birthArt.stroke.src='./assets/images/birth-stroke.webp'
+  image.src='./assets/images/creek.webp';for(const [pose,im] of Object.entries(mouseImages))im.src='./assets/images/mouse-'+pose+'.webp';birthArt.stone.src='./assets/images/birth-stone.webp';birthArt.stroke.src='./assets/images/birth-stroke.webp'
  }
  function label(g,v,x,y,sz=14,color=cream,align='center',maxW=420){
   g.save();g.textAlign=align;g.textBaseline='middle';
@@ -5332,6 +5359,39 @@ function creekArt(){
   const f=s.gateFlash;if(f&&s.time-f.at<.65){const x=f.index*35+17.5,a=1-(s.time-f.at)/.65,c=f.kind==='charge'?'#8cffe1':f.kind==='release'?'#ffdc70':'#fff3cd';g.save();g.globalAlpha=a;glow(g,x,609,f.kind==='release'?57:39,c);for(let j=0;j<5;j++){const d=1-a;brush(g,'twinkle',x+Math.sin(j*2.4)*20*d,607-Math.cos(j*2.4)*25*d,8+8*a)}g.restore()}
  }
  let gazeX=0,gazeY=0,last=0;
+ let mouseFallback=null;
+ function drawMouseFallback(g,x,y,w,flip){
+  if(!mouseFallback){
+   const c=mouseFallback=document.createElement('canvas');c.width=c.height=176;const h=art(c,176,176);
+   // Same soft paper/fibre visual language as the game's companion sprites.
+   h.save();h.shadowColor='#251d2b88';h.shadowBlur=5;path(h,'M118 124 Q164 138 163 104 Q161 92 150 92',null,'#836664',6);h.restore();
+   oval(h,72,68,24,25,radial(h,66,61,32,'#b29798','#51424c','#2d2832'),'#5c5058',2);
+   oval(h,116,63,23,24,radial(h,110,57,33,'#b4999d','#594952','#332e37'),'#5d5059',2);
+   oval(h,90,113,54,47,radial(h,69,92,68,'#6a6470','#39363f','#221f28'));
+   oval(h,42,120,18,14,radial(h,35,116,21,'#82737a','#48404a','#342a38'));
+   h.save();h.beginPath();h.ellipse(90,113,54,47,0,0,TAU);h.clip();const r=stream(841);h.lineCap='round';
+   for(let i=0;i<2800;i++){const xx=30+r()*120,yy=68+r()*95,dx=(r()-.55)*2.6,dy=(r()-.5)*3;bar(h,xx,yy,xx+dx,yy+dy,.6,i%3===0?'#bcb2b130':i%2?'#17132132':'#827a8633')}
+   h.restore();
+   oval(h,68,116,6,7,'#150f19');oval(h,66,114,1.8,2,'#fff5ca');oval(h,28,119,5,4,'#d4a0a4');
+   for(let i=0;i<3;i++)bar(h,33,121+i,11,116+i*6,.85,'#c3abb1');oval(h,77,150,10,5,'#43353f');oval(h,116,149,10,5,'#473b45');
+  }
+  g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(mouseFallback,-w/2,-w/2,w,w);g.restore()
+ }
+ function drawMouse(g,s,t){
+  const m=s.mouse;if(!m||!['active','shoo','stolen','retreated'].includes(m.status))return;
+  const active=m.status==='active',age=s.time-m.changedAt,reduce=smallMotion.matches;
+  const u=clamp(age/.85,0,1),leave=active?0:sm(sat((u-(m.status==='shoo'?.27:0))/.73));
+  const x=m.x+m.side*leave*96,y=m.y+(reduce?0:Math.sin(t*8)*1.5)-leave*14,
+   pose=active?(Math.floor(age*3)%2?'run':'idle'):m.status==='stolen'?'carry':'flee',im=mouseImages[pose],width=active?71:68;
+  g.save();g.globalAlpha=active?1:1-leave*.8;oval(g,x,y+23,26,5,'#281f2b76');
+  if(active){oval(g,x,y+4,34,32,null,'#fff0af9c',1.8);const remain=clamp((m.deadline-s.time)/3.8,0,1);g.beginPath();g.arc(x,y+4,35,-Math.PI/2,-Math.PI/2+TAU*remain);g.strokeStyle='#ffc96f';g.lineWidth=3;g.stroke()}
+  if(im?.naturalWidth){const h=width*im.naturalHeight/im.naturalWidth;g.save();g.translate(x,y+20-h/2);if((active&&m.side<0)||(!active&&m.side>0))g.scale(-1,1);g.drawImage(im,-width/2,-h/2,width,h);g.restore()}
+  else drawMouseFallback(g,x,y,width,(active&&m.side<0)||(!active&&m.side>0));
+  if(m.status==='stolen'&&!mouseImages.carry?.naturalWidth)stampPart(g,'orb',x-m.side*13,y-6,24,.15);
+  if(active){label(g,'小黑鼠！',clamp(x,59,361),y-43,15,'#fff4c4','center',120);label(g,Math.ceil(Math.max(0,m.deadline-s.time))+' 秒 · 點我趕走',clamp(x,67,353),y+38,12,'#ffe0a0','center',134)}
+  else if(age<.6){const msg=m.status==='shoo'?'趕走囉！':m.status==='stolen'?'星梭被偷走！':'溜走囉';label(g,msg,clamp(x,65,355),y-35,14,'#ffefb0','center',130)}
+  g.restore()
+ }
  function follow(g,s,t,draw,starPos){
   const b=s.balls.find(b=>!b.echo),path=draw||b?.rail?.path||s.arrows.at(-1);
   const target=starPos||draw?.points.at(-1)||(b?.rail?b:path?.points.at(-1))||b||{x:210,y:345};
@@ -5341,8 +5401,9 @@ function creekArt(){
   gazeY+=gain*(clamp((target.y-554)/350,-1,.3)-gazeY);
   const busy=s.skillNotice>0&&!s.train,drop=s.dropToy;
   const toss=drop&&!s.train?companionThrowPose(drop,s.side,s.time):{play:false,age:99,x:52};
-  const {play,age,x}=toss,train=s.train&&s.time<51.4;
+  let {play,age,x}=toss;const train=s.train&&s.time<51.4,shoo=s.mouse?.status==='shoo';
   let y=497-(busy?Math.abs(sin(t*7))*5:0)-(train?8*Math.abs(sin(t*7)):0);
+  if(shoo){const m=s.mouse,u=clamp((s.time-m.changedAt)/.85,0,1),travel=u<.47?sm(u/.47):1-sm((u-.47)/.53);play=false;x=mix(52,m.x-(m.side>0?27:-27),travel);y=mix(497,m.y+4,travel)-(smallMotion.matches?0:Math.abs(sin(u*PI*2))*8)}
   if(isFirstChild(s.follower)&&!smallMotion.matches){
    // Do not start the entrance clock mid-turn; only draw after the scene is visible.
    if(turning)return;
@@ -5355,9 +5416,9 @@ function creekArt(){
     y-=Math.sin(Math.PI*clamp((u-.19)/.81,0,1))*16;
    }
   }
-  oval(g,x,526,22,5,'#292a315e');
+  oval(g,x,y+29,22,5,'#292a315e');
   s.companionPose={x,y:y+6};
-  const readySkill=s.running&&!s.train&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested;
+  const readySkill=!shoo&&s.running&&!s.train&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested;
   glow(g,x,y,33,(busy||readySkill)?'#ffcc73b2':'#fff1d434');
   if(busy||train)for(let j=0;j<5;j++)brush(g,'twinkle',x+cos(t*2+j)*30,y+sin(t*2+j)*17,7);
   
@@ -5705,7 +5766,7 @@ function creekArt(){
   if(!b)header(g,s,motion);
   juiceNotice(g,s,motion);
   const spot=s.intro?arrival(g,s):null;
-  follow(g,s,t,drawing,spot);
+  drawMouse(g,s,motion);follow(g,s,t,drawing,spot);
   feverGold(g,s,motion,true);
   if((!s.running&&!s.intro&&!s.finished)||(s.train&&!s.finalLaunch&&s.time>=Engine.TRAIN_READY)){
    goCard(g,motion)
@@ -5781,7 +5842,7 @@ const creek=(()=>{
  }
  function inputs(){
   const w=s.loom.winding;
-  field.classList.toggle('substage',!!w);if(w){$('reserveOne').hidden=true;$('reserveAll').hidden=true;}if(w)$('companionSkill').hidden=true;
+  field.classList.toggle('substage',!!w);if(w){$('reserveOne').hidden=true;$('reserveAll').hidden=true;$('mouseTarget').hidden=true;}if(w)$('companionSkill').hidden=true;
   const was=field.classList.contains('winding');field.classList.toggle('winding',!!w);
   if(ready&&was!==!!w)resize();
   $('weaveDex').hidden=!w||['birth','newborn'].includes(w.mode);
@@ -5867,7 +5928,7 @@ const creek=(()=>{
   const companion=tailAbility[selected.o.star];
   // Fiber places the starting bubbles and reserves the prop footprints.
   s=Engine.create(seed,companion,st.world);
-  Fiber.attach(s,seed,true);s.polish=true;s.follower=selected;accumulator=0;cancel();inputs();
+  Fiber.attach(s,seed,true);Engine.attachMouse(s,seed);s.polish=true;s.follower=selected;accumulator=0;cancel();inputs();
   if(!loading){
    loading=true;
    artwork.load(()=>{ready=true;$('loadingCreek').hidden=true;if(active())resize()})
@@ -5896,7 +5957,7 @@ const creek=(()=>{
   $('rest').style.top=s.loom.winding?'':center(32);
   $('threadBag').style.top=s.loom.winding?'':center(31);
   $('talent').style.top=s.loom.winding?'':center(663);
-  artwork.layout(view);artwork.paint(s,gameTime);syncReserveButtons()
+  artwork.layout(view);artwork.paint(s,gameTime);syncReserveButtons();syncMouseButton()
  }
  function syncReserveButtons(){
   const one=$('reserveOne'),all=$('reserveAll'),r=s?.reserve;
@@ -5917,8 +5978,19 @@ const creek=(()=>{
   if(!canPlay()||!Engine.releaseReserve(s,all))return;
   fx('glass_001',.42,1.12);live.textContent=all?'準備放出全部蓄星！':'準備放出一顆蓄星！';syncReserveButtons()
  }
+ function syncMouseButton(){
+  const el=$('mouseTarget'),m=s?.mouse,visible=!!(m&&m.status==='active'&&s.running&&!s.train&&!s.finished&&!s.loom.winding&&!s.birthTransition&&view);
+  el.hidden=!visible;if(!visible)return;
+  el.style.left=100*m.x/420+'%';el.style.top=100*m.y*view.upperHeight/690/view.levelHeight+'%';
+  el.style.width=el.style.height=Math.max(44,Math.min(76,65*view.scale))+'px';
+ }
+ function chaseMouse(){
+  if(!canPlay()||!Engine.shooMouse(s))return;
+  $('mouseTarget').hidden=true;voice('meow7',s.follower.o,true);fx('glass_001',.35,1.13);
+  live.textContent=s.follower.name+' 把小黑鼠趕走了！';artwork.paint(s,gameTime)
+ }
  function syncSkillButton(){
-  const el=$('companionSkill'),ready=!!(s&&s.running&&!s.train&&!s.finished&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested&&!s.loom.winding&&!s.birthTransition&&view);
+  const el=$('companionSkill'),ready=!!(s&&s.running&&!s.train&&!s.finished&&s.mouse?.status!=='shoo'&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested&&!s.loom.winding&&!s.birthTransition&&view);
   if(el.hidden===ready)el.hidden=!ready;
   if(!ready)return;
   const p=s.companionPose||{x:52,y:497};
@@ -6003,6 +6075,7 @@ const creek=(()=>{
  $('threadBag').onclick=()=>{if(canPlay())basketView()};
  $('talent').onclick=()=>{if(canPlay()){if(s.running&&s.skillEnergy>=Engine.SKILL_MAX)activateSkill();else menu()}};
  $('companionSkill').onclick=activateSkill;
+ $('mouseTarget').onclick=chaseMouse;
  $('reserveOne').onclick=()=>activateReserve(false);$('reserveAll').onclick=()=>activateReserve(true);
  for(const id of ['west','east'])$(id).onclick=e=>{if(e.detail===0)shoot(id==='west'?'left':'right')};
  function key(e){
@@ -6038,7 +6111,7 @@ const creek=(()=>{
    '<div class="pauseSkill"><small>跟隨夥伴・願星之力</small><b>'+safe(selected.name)+'　·　'+Engine.SKILLS[s.companion]+'</b><p>'+Engine.SKILL_DESC[s.companion]+'</p></div>'+
    btn(playing?'繼續遊戲':'回到星球','creekPlay','primary')+
    '<div class="notes">'+btn(vol.mute?'開啟聲音':'靜音','sound')+btn('毛線籃','basket')+btn('設定・地圖','routeHub')+(!playing?btn('誕生秘密','qiBirthSecret')+btn('願星技能','qiSkills')+(!st.born&&st.world===firstPlanet?btn('領初願之子','qiFirstClaim'): ''):'')+'</div>'+
-   '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線只引導有梭子核心的本體；空泡泡分身會自動收集毛絮，不計蓄星。</p><p>綠燈存球；點蓄星槽放一顆，按「全放」放出目前全部。剩 16 秒時收槽。金燈增加願星之力，點貓咪施放技能。</p><p>列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
+   '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線只引導有梭子核心的本體；空泡泡分身會自動收集毛絮，不計蓄星。</p><p>綠燈存球；點蓄星槽放一顆，按「全放」放出目前全部。剩 16 秒時收槽。金燈增加願星之力，點貓咪施放技能。</p><p>遇到小黑鼠，趕快點牠請夥伴幫忙，不然牠會偷走一顆正在運行的本體星梭。列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
   const sound=q('#modal [data-act="sound"]');
   sound.onclick=()=>{sound.textContent=vol.mute?'靜音':'開啟聲音'}
  }
@@ -6086,7 +6159,8 @@ const creek=(()=>{
   const train=s.train,hits=s.gateHits,used=s.skillsUsed,pops=s.combo,fevers=s.fevers,old=s.balls.find(b=>!b.echo),speed=old?.vy;
   accumulator+=dt;
   while(accumulator>=Engine.DT&&!s.finished){
-   const flash=s.gateFlash,beforeSkill=s.skillsUsed;Engine.update(s,Engine.DT);accumulator-=Engine.DT;
+   const flash=s.gateFlash,beforeSkill=s.skillsUsed,mouseBefore=s.mouse?.status;Engine.update(s,Engine.DT);accumulator-=Engine.DT;
+   if(s.mouse?.status!==mouseBefore){const status=s.mouse?.status;if(status==='active'){fx('pluck_001',.26,1.16);live.textContent='小黑鼠出現了！點牠請夥伴驅趕。'}else if(status==='stolen'){fx('drop_002',.32,.91);live.textContent='小黑鼠偷走一顆星梭，下一顆要來囉。'}else if(status==='retreated'){live.textContent='小黑鼠沒有找到星梭，悄悄跑走了。'}}
    if(s.skillsUsed>beforeSkill){
     s.skillCard={at:s.time,text:Engine.SKILLS[s.companion],color:Engine.COLORS[s.companion]};
     live.textContent=s.follower.name+'：'+s.skillCard.text+'！';
@@ -6151,7 +6225,7 @@ const creek=(()=>{
   }else if(s.loom.winding){phaseFrame(dt);const still=s.loom.winding?.mode==='newborn'&&s.loom.winding.at>=14.8;if(t-lastDraw<(still?250:33))return}
   else if(s.running||s.finished&&(!s.receipt||s.resultPending))step(dt);
   else if(t-lastDraw<50)return;
-  artwork.paint(s,gameTime,gesture?.line);syncSkillButton();syncReserveButtons();lastDraw=t
+  artwork.paint(s,gameTime,gesture?.line);syncSkillButton();syncReserveButtons();syncMouseButton();lastDraw=t
  }
  return {visit,cancel,active,followerId:()=>s?.follower?.id,roundActive:()=>!!(s&&(s.running||s.intro||s.resultPending||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill,activateReserve}
 })();

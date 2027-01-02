@@ -24,6 +24,7 @@ function creekArt(){
   c.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);return c
  }
  const birthArt={stone:new Image(),stroke:new Image()};
+ const mouseImages=Object.fromEntries(['idle','run','carry','flee'].map(p=>[p,new Image()]));
  const sweet=new Image();let sweetRequested=false,sweetFailed=false,lastLayout=null;
  const icons=[],felt=makeCascade(fiber,ground,brush,label,birthArt),stampPart=felt.pic;
  function load(cb){
@@ -36,7 +37,7 @@ function creekArt(){
   };
   fiber.src='./assets/images/fiber.webp';ground.src='./assets/images/felt.webp';
   fiber.onerror=ground.onerror=image.onerror=()=>{$('loadingCreek').innerHTML='找不到溪谷圖集，請重新解壓縮完整檔案。'};
-  image.src='./assets/images/creek.webp';birthArt.stone.src='./assets/images/birth-stone.webp';birthArt.stroke.src='./assets/images/birth-stroke.webp'
+  image.src='./assets/images/creek.webp';for(const [pose,im] of Object.entries(mouseImages))im.src='./assets/images/mouse-'+pose+'.webp';birthArt.stone.src='./assets/images/birth-stone.webp';birthArt.stroke.src='./assets/images/birth-stroke.webp'
  }
  function label(g,v,x,y,sz=14,color=cream,align='center',maxW=420){
   g.save();g.textAlign=align;g.textBaseline='middle';
@@ -207,6 +208,39 @@ function creekArt(){
   const f=s.gateFlash;if(f&&s.time-f.at<.65){const x=f.index*35+17.5,a=1-(s.time-f.at)/.65,c=f.kind==='charge'?'#8cffe1':f.kind==='release'?'#ffdc70':'#fff3cd';g.save();g.globalAlpha=a;glow(g,x,609,f.kind==='release'?57:39,c);for(let j=0;j<5;j++){const d=1-a;brush(g,'twinkle',x+Math.sin(j*2.4)*20*d,607-Math.cos(j*2.4)*25*d,8+8*a)}g.restore()}
  }
  let gazeX=0,gazeY=0,last=0;
+ let mouseFallback=null;
+ function drawMouseFallback(g,x,y,w,flip){
+  if(!mouseFallback){
+   const c=mouseFallback=document.createElement('canvas');c.width=c.height=176;const h=art(c,176,176);
+   // Same soft paper/fibre visual language as the game's companion sprites.
+   h.save();h.shadowColor='#251d2b88';h.shadowBlur=5;path(h,'M118 124 Q164 138 163 104 Q161 92 150 92',null,'#836664',6);h.restore();
+   oval(h,72,68,24,25,radial(h,66,61,32,'#b29798','#51424c','#2d2832'),'#5c5058',2);
+   oval(h,116,63,23,24,radial(h,110,57,33,'#b4999d','#594952','#332e37'),'#5d5059',2);
+   oval(h,90,113,54,47,radial(h,69,92,68,'#6a6470','#39363f','#221f28'));
+   oval(h,42,120,18,14,radial(h,35,116,21,'#82737a','#48404a','#342a38'));
+   h.save();h.beginPath();h.ellipse(90,113,54,47,0,0,TAU);h.clip();const r=stream(841);h.lineCap='round';
+   for(let i=0;i<2800;i++){const xx=30+r()*120,yy=68+r()*95,dx=(r()-.55)*2.6,dy=(r()-.5)*3;bar(h,xx,yy,xx+dx,yy+dy,.6,i%3===0?'#bcb2b130':i%2?'#17132132':'#827a8633')}
+   h.restore();
+   oval(h,68,116,6,7,'#150f19');oval(h,66,114,1.8,2,'#fff5ca');oval(h,28,119,5,4,'#d4a0a4');
+   for(let i=0;i<3;i++)bar(h,33,121+i,11,116+i*6,.85,'#c3abb1');oval(h,77,150,10,5,'#43353f');oval(h,116,149,10,5,'#473b45');
+  }
+  g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(mouseFallback,-w/2,-w/2,w,w);g.restore()
+ }
+ function drawMouse(g,s,t){
+  const m=s.mouse;if(!m||!['active','shoo','stolen','retreated'].includes(m.status))return;
+  const active=m.status==='active',age=s.time-m.changedAt,reduce=smallMotion.matches;
+  const u=clamp(age/.85,0,1),leave=active?0:sm(sat((u-(m.status==='shoo'?.27:0))/.73));
+  const x=m.x+m.side*leave*96,y=m.y+(reduce?0:Math.sin(t*8)*1.5)-leave*14,
+   pose=active?(Math.floor(age*3)%2?'run':'idle'):m.status==='stolen'?'carry':'flee',im=mouseImages[pose],width=active?71:68;
+  g.save();g.globalAlpha=active?1:1-leave*.8;oval(g,x,y+23,26,5,'#281f2b76');
+  if(active){oval(g,x,y+4,34,32,null,'#fff0af9c',1.8);const remain=clamp((m.deadline-s.time)/3.8,0,1);g.beginPath();g.arc(x,y+4,35,-Math.PI/2,-Math.PI/2+TAU*remain);g.strokeStyle='#ffc96f';g.lineWidth=3;g.stroke()}
+  if(im?.naturalWidth){const h=width*im.naturalHeight/im.naturalWidth;g.save();g.translate(x,y+20-h/2);if((active&&m.side<0)||(!active&&m.side>0))g.scale(-1,1);g.drawImage(im,-width/2,-h/2,width,h);g.restore()}
+  else drawMouseFallback(g,x,y,width,(active&&m.side<0)||(!active&&m.side>0));
+  if(m.status==='stolen'&&!mouseImages.carry?.naturalWidth)stampPart(g,'orb',x-m.side*13,y-6,24,.15);
+  if(active){label(g,'小黑鼠！',clamp(x,59,361),y-43,15,'#fff4c4','center',120);label(g,Math.ceil(Math.max(0,m.deadline-s.time))+' 秒 · 點我趕走',clamp(x,67,353),y+38,12,'#ffe0a0','center',134)}
+  else if(age<.6){const msg=m.status==='shoo'?'趕走囉！':m.status==='stolen'?'星梭被偷走！':'溜走囉';label(g,msg,clamp(x,65,355),y-35,14,'#ffefb0','center',130)}
+  g.restore()
+ }
  function follow(g,s,t,draw,starPos){
   const b=s.balls.find(b=>!b.echo),path=draw||b?.rail?.path||s.arrows.at(-1);
   const target=starPos||draw?.points.at(-1)||(b?.rail?b:path?.points.at(-1))||b||{x:210,y:345};
@@ -216,8 +250,9 @@ function creekArt(){
   gazeY+=gain*(clamp((target.y-554)/350,-1,.3)-gazeY);
   const busy=s.skillNotice>0&&!s.train,drop=s.dropToy;
   const toss=drop&&!s.train?companionThrowPose(drop,s.side,s.time):{play:false,age:99,x:52};
-  const {play,age,x}=toss,train=s.train&&s.time<51.4;
+  let {play,age,x}=toss;const train=s.train&&s.time<51.4,shoo=s.mouse?.status==='shoo';
   let y=497-(busy?Math.abs(sin(t*7))*5:0)-(train?8*Math.abs(sin(t*7)):0);
+  if(shoo){const m=s.mouse,u=clamp((s.time-m.changedAt)/.85,0,1),travel=u<.47?sm(u/.47):1-sm((u-.47)/.53);play=false;x=mix(52,m.x-(m.side>0?27:-27),travel);y=mix(497,m.y+4,travel)-(smallMotion.matches?0:Math.abs(sin(u*PI*2))*8)}
   if(isFirstChild(s.follower)&&!smallMotion.matches){
    // Do not start the entrance clock mid-turn; only draw after the scene is visible.
    if(turning)return;
@@ -230,9 +265,9 @@ function creekArt(){
     y-=Math.sin(Math.PI*clamp((u-.19)/.81,0,1))*16;
    }
   }
-  oval(g,x,526,22,5,'#292a315e');
+  oval(g,x,y+29,22,5,'#292a315e');
   s.companionPose={x,y:y+6};
-  const readySkill=s.running&&!s.train&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested;
+  const readySkill=!shoo&&s.running&&!s.train&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested;
   glow(g,x,y,33,(busy||readySkill)?'#ffcc73b2':'#fff1d434');
   if(busy||train)for(let j=0;j<5;j++)brush(g,'twinkle',x+cos(t*2+j)*30,y+sin(t*2+j)*17,7);
   
@@ -580,7 +615,7 @@ function creekArt(){
   if(!b)header(g,s,motion);
   juiceNotice(g,s,motion);
   const spot=s.intro?arrival(g,s):null;
-  follow(g,s,t,drawing,spot);
+  drawMouse(g,s,motion);follow(g,s,t,drawing,spot);
   feverGold(g,s,motion,true);
   if((!s.running&&!s.intro&&!s.finished)||(s.train&&!s.finalLaunch&&s.time>=Engine.TRAIN_READY)){
    goCard(g,motion)

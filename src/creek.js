@@ -44,7 +44,7 @@ const creek=(()=>{
  }
  function inputs(){
   const w=s.loom.winding;
-  field.classList.toggle('substage',!!w);if(w){$('reserveOne').hidden=true;$('reserveAll').hidden=true;}if(w)$('companionSkill').hidden=true;
+  field.classList.toggle('substage',!!w);if(w){$('reserveOne').hidden=true;$('reserveAll').hidden=true;$('mouseTarget').hidden=true;}if(w)$('companionSkill').hidden=true;
   const was=field.classList.contains('winding');field.classList.toggle('winding',!!w);
   if(ready&&was!==!!w)resize();
   $('weaveDex').hidden=!w||['birth','newborn'].includes(w.mode);
@@ -130,7 +130,7 @@ const creek=(()=>{
   const companion=tailAbility[selected.o.star];
   // Fiber places the starting bubbles and reserves the prop footprints.
   s=Engine.create(seed,companion,st.world);
-  Fiber.attach(s,seed,true);s.polish=true;s.follower=selected;accumulator=0;cancel();inputs();
+  Fiber.attach(s,seed,true);Engine.attachMouse(s,seed);s.polish=true;s.follower=selected;accumulator=0;cancel();inputs();
   if(!loading){
    loading=true;
    artwork.load(()=>{ready=true;$('loadingCreek').hidden=true;if(active())resize()})
@@ -159,7 +159,7 @@ const creek=(()=>{
   $('rest').style.top=s.loom.winding?'':center(32);
   $('threadBag').style.top=s.loom.winding?'':center(31);
   $('talent').style.top=s.loom.winding?'':center(663);
-  artwork.layout(view);artwork.paint(s,gameTime);syncReserveButtons()
+  artwork.layout(view);artwork.paint(s,gameTime);syncReserveButtons();syncMouseButton()
  }
  function syncReserveButtons(){
   const one=$('reserveOne'),all=$('reserveAll'),r=s?.reserve;
@@ -180,8 +180,19 @@ const creek=(()=>{
   if(!canPlay()||!Engine.releaseReserve(s,all))return;
   fx('glass_001',.42,1.12);live.textContent=all?'準備放出全部蓄星！':'準備放出一顆蓄星！';syncReserveButtons()
  }
+ function syncMouseButton(){
+  const el=$('mouseTarget'),m=s?.mouse,visible=!!(m&&m.status==='active'&&s.running&&!s.train&&!s.finished&&!s.loom.winding&&!s.birthTransition&&view);
+  el.hidden=!visible;if(!visible)return;
+  el.style.left=100*m.x/420+'%';el.style.top=100*m.y*view.upperHeight/690/view.levelHeight+'%';
+  el.style.width=el.style.height=Math.max(44,Math.min(76,65*view.scale))+'px';
+ }
+ function chaseMouse(){
+  if(!canPlay()||!Engine.shooMouse(s))return;
+  $('mouseTarget').hidden=true;voice('meow7',s.follower.o,true);fx('glass_001',.35,1.13);
+  live.textContent=s.follower.name+' 把小黑鼠趕走了！';artwork.paint(s,gameTime)
+ }
  function syncSkillButton(){
-  const el=$('companionSkill'),ready=!!(s&&s.running&&!s.train&&!s.finished&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested&&!s.loom.winding&&!s.birthTransition&&view);
+  const el=$('companionSkill'),ready=!!(s&&s.running&&!s.train&&!s.finished&&s.mouse?.status!=='shoo'&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested&&!s.loom.winding&&!s.birthTransition&&view);
   if(el.hidden===ready)el.hidden=!ready;
   if(!ready)return;
   const p=s.companionPose||{x:52,y:497};
@@ -266,6 +277,7 @@ const creek=(()=>{
  $('threadBag').onclick=()=>{if(canPlay())basketView()};
  $('talent').onclick=()=>{if(canPlay()){if(s.running&&s.skillEnergy>=Engine.SKILL_MAX)activateSkill();else menu()}};
  $('companionSkill').onclick=activateSkill;
+ $('mouseTarget').onclick=chaseMouse;
  $('reserveOne').onclick=()=>activateReserve(false);$('reserveAll').onclick=()=>activateReserve(true);
  for(const id of ['west','east'])$(id).onclick=e=>{if(e.detail===0)shoot(id==='west'?'left':'right')};
  function key(e){
@@ -301,7 +313,7 @@ const creek=(()=>{
    '<div class="pauseSkill"><small>跟隨夥伴・願星之力</small><b>'+safe(selected.name)+'　·　'+Engine.SKILLS[s.companion]+'</b><p>'+Engine.SKILL_DESC[s.companion]+'</p></div>'+
    btn(playing?'繼續遊戲':'回到星球','creekPlay','primary')+
    '<div class="notes">'+btn(vol.mute?'開啟聲音':'靜音','sound')+btn('毛線籃','basket')+btn('設定・地圖','routeHub')+(!playing?btn('誕生秘密','qiBirthSecret')+btn('願星技能','qiSkills')+(!st.born&&st.world===firstPlanet?btn('領初願之子','qiFirstClaim'): ''):'')+'</div>'+
-   '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線只引導有梭子核心的本體；空泡泡分身會自動收集毛絮，不計蓄星。</p><p>綠燈存球；點蓄星槽放一顆，按「全放」放出目前全部。剩 16 秒時收槽。金燈增加願星之力，點貓咪施放技能。</p><p>列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
+   '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線只引導有梭子核心的本體；空泡泡分身會自動收集毛絮，不計蓄星。</p><p>綠燈存球；點蓄星槽放一顆，按「全放」放出目前全部。剩 16 秒時收槽。金燈增加願星之力，點貓咪施放技能。</p><p>遇到小黑鼠，趕快點牠請夥伴幫忙，不然牠會偷走一顆正在運行的本體星梭。列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
   const sound=q('#modal [data-act="sound"]');
   sound.onclick=()=>{sound.textContent=vol.mute?'靜音':'開啟聲音'}
  }
@@ -349,7 +361,8 @@ const creek=(()=>{
   const train=s.train,hits=s.gateHits,used=s.skillsUsed,pops=s.combo,fevers=s.fevers,old=s.balls.find(b=>!b.echo),speed=old?.vy;
   accumulator+=dt;
   while(accumulator>=Engine.DT&&!s.finished){
-   const flash=s.gateFlash,beforeSkill=s.skillsUsed;Engine.update(s,Engine.DT);accumulator-=Engine.DT;
+   const flash=s.gateFlash,beforeSkill=s.skillsUsed,mouseBefore=s.mouse?.status;Engine.update(s,Engine.DT);accumulator-=Engine.DT;
+   if(s.mouse?.status!==mouseBefore){const status=s.mouse?.status;if(status==='active'){fx('pluck_001',.26,1.16);live.textContent='小黑鼠出現了！點牠請夥伴驅趕。'}else if(status==='stolen'){fx('drop_002',.32,.91);live.textContent='小黑鼠偷走一顆星梭，下一顆要來囉。'}else if(status==='retreated'){live.textContent='小黑鼠沒有找到星梭，悄悄跑走了。'}}
    if(s.skillsUsed>beforeSkill){
     s.skillCard={at:s.time,text:Engine.SKILLS[s.companion],color:Engine.COLORS[s.companion]};
     live.textContent=s.follower.name+'：'+s.skillCard.text+'！';
@@ -414,7 +427,7 @@ const creek=(()=>{
   }else if(s.loom.winding){phaseFrame(dt);const still=s.loom.winding?.mode==='newborn'&&s.loom.winding.at>=14.8;if(t-lastDraw<(still?250:33))return}
   else if(s.running||s.finished&&(!s.receipt||s.resultPending))step(dt);
   else if(t-lastDraw<50)return;
-  artwork.paint(s,gameTime,gesture?.line);syncSkillButton();syncReserveButtons();lastDraw=t
+  artwork.paint(s,gameTime,gesture?.line);syncSkillButton();syncReserveButtons();syncMouseButton();lastDraw=t
  }
  return {visit,cancel,active,followerId:()=>s?.follower?.id,roundActive:()=>!!(s&&(s.running||s.intro||s.resultPending||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill,activateReserve}
 })();

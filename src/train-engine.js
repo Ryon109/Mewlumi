@@ -297,14 +297,40 @@ function updateJuice(s,dt){
  if(b&&s.time>=j.nextRoute&&!s.bubbles.some(q=>q.route))spawnRoute(s,b);
  if(b&&s.time>=j.nextKnot&&!j.knot)spawnKnot(s,b)
 }
+// Small optional encounter. Independent random stream preserves the existing
+// placement and reward RNG. Only the main, still-running star shuttle is eligible.
+const mouseEligible=b=>!!(b&&!b.echo&&b.gate<0&&b.y<DRAIN-43&&b.age>=.2);
+function attachMouse(s,seed){
+ const random=rng((seed^0x7a91ce35)>>>0),planned=random()<.25,side=random()<.5?-1:1;
+ s.mouse={status:planned?'waiting':'done',spawnAt:10+random()*21,side,x:side<0?76:344,y:side<0?405:323,deadline:0,changedAt:0,stolen:0};return s.mouse
+}
+function shooMouse(s){
+ const m=s.mouse;if(!m||m.status!=='active'||!s.running||s.paused||s.train||s.finished||s.time>=m.deadline)return false;
+ m.status='shoo';m.changedAt=s.time;return true
+}
+function tickMouse(s){
+ const m=s.mouse;if(!m||m.status==='done')return;
+ if(s.train||s.finished||s.time>=44){m.status='done';return}
+ if(m.status==='waiting'){
+  if(s.time>35){m.status='done';return}
+  if(s.time>=m.spawnAt&&s.balls.some(mouseEligible)){m.status='active';m.changedAt=s.time;m.deadline=s.time+3.8}
+  return
+ }
+ if(m.status==='active'&&s.time>=m.deadline){
+  const i=s.balls.findIndex(mouseEligible);
+  if(i>=0){const b=s.balls[i];m.stolen=1;m.stolenX=b.x;m.stolenY=b.y;s.balls.splice(i,1);s.relaunch=s.polish?.6:.23;s.dropToy=null;m.status='stolen'}
+  else m.status='retreated';
+  m.changedAt=s.time;
+ }else if(['shoo','stolen','retreated'].includes(m.status)&&s.time-m.changedAt>=.85)m.status='done'
+}
 function beginTrain(s){
- if(s.train)return;if(s.reserve){s.reserve.closed=true;s.reserve.count=0;s.reserve.signal=null}s.train=true;s.skillRequested=false;s.releaseQueue=[];s.finalAt=null;if(s.juice){s.juice.knot=null;s.juice.banner=null;s.juice.streak=0;s.bubbles=s.bubbles.filter(q=>!q.route&&!q.chainNeighbour)}s.balls=[];s.arrows=[];s.relaunch=0;s.fever=0;s.fx=0;s.finalLaunch=false;
+ if(s.train)return;if(s.mouse)s.mouse.status='done';if(s.reserve){s.reserve.closed=true;s.reserve.count=0;s.reserve.signal=null}s.train=true;s.skillRequested=false;s.releaseQueue=[];s.finalAt=null;if(s.juice){s.juice.knot=null;s.juice.banner=null;s.juice.streak=0;s.bubbles=s.bubbles.filter(q=>!q.route&&!q.chainNeighbour)}s.balls=[];s.arrows=[];s.relaunch=0;s.fever=0;s.fx=0;s.finalLaunch=false;
  let a=Math.floor(s.rand()*LANES),b=(a+1+Math.floor(s.rand()*(LANES-1)))%LANES;
  s.wagons[a]=3;s.wagons[b]=5;
  event(s,'星願列車到站！',W/2,DRAIN-50,'#ffe6a0');
 }
 function finish(s,index=-1){
- if(s.finished)return;s.finished=true;s.running=false;s.landing=index;s.mul=index>=0?s.wagons[index]:1;
+ if(s.finished)return;if(s.mouse)s.mouse.status='done';s.finished=true;s.running=false;s.landing=index;s.mul=index>=0?s.wagons[index]:1;
  s.balls=[];s.arrows=[];
 }
 function windDirection(s,index=0){return (Math.floor(s.time/2.8)+index)%2===0?1:-1;}
@@ -336,7 +362,7 @@ function update(s,dt){
  const simNow=s.time+(s.drainTime||0);
  if(s.polish&&s.releaseQueue?.length){for(const q of s.releaseQueue.filter(q=>q.at<=s.time))burstReserve(s,q.n,q.reason,q.index);s.releaseQueue=s.releaseQueue.filter(q=>q.at>s.time)}
  if(s.polish&&s.finalAt!=null&&simNow>=s.finalAt){s.finalAt=null;launch(s,s.finalSide)}
- if(s.reserve&&s.time>=44-1e-8&&s.time<TRAIN_AT)closeReserve(s);if(s.time>=TRAIN_AT)beginTrain(s);moveObstacles(s);
+ if(s.reserve&&s.time>=44-1e-8&&s.time<TRAIN_AT)closeReserve(s);if(s.time>=TRAIN_AT)beginTrain(s);tickMouse(s);moveObstacles(s);
  if(s.time>=DURATION&&(!s.reserve||(!s.finalLaunch||s.finalAt==null&&!s.balls.some(b=>!b.echo)))){finish(s,s.landing);return}
  if(s.gateVisuals?.length)s.gateVisuals=s.gateVisuals.filter(v=>simNow-v.at<.4);
  if(s.landing>=0)return;
@@ -439,5 +465,5 @@ function update(s,dt){
  if(!s.finished&&!s.train&&!s.balls.some(b=>!b.echo)){s.relaunch-=dt;if(s.relaunch<=0)launch(s,s.side)}
  if(!s.finished&&!s.train&&s.skillEnergy>=SKILL_MAX&&(!(s.polish&&s.reserve)||s.skillRequested))useSkill(s);
 }
-return {W,H,FIELD_H,FIELD_UPPER,TOP,DRAIN,TRAIN_CAPTURE,DT,DURATION,TRAIN_AT,TRAIN_READY,LANES,SKILL_MAX,LINE_MAX,COLORS,NAMES,SKILLS,SKILL_DESC,PLANETS,SOURCES,bubbleBirth,bubbleAppearance,environment,moveObstacles,windDirection,tryPortal,create,start,attachReserve,releaseReserve,closeReserve,select,manualLaunch,requestSkill,useSkill,gateHit,addArrow,addLine,linePath,closestPath,samplePath,spawnCluster,popBubble,update,launch,finish,beginTrain,distanceSegment,takeBubble,charge,spawnRoute,spawnKnot,hitKnot,chainContact};
+return {W,H,FIELD_H,FIELD_UPPER,TOP,DRAIN,TRAIN_CAPTURE,DT,DURATION,TRAIN_AT,TRAIN_READY,LANES,SKILL_MAX,LINE_MAX,COLORS,NAMES,SKILLS,SKILL_DESC,PLANETS,SOURCES,bubbleBirth,bubbleAppearance,environment,moveObstacles,windDirection,tryPortal,create,start,attachReserve,releaseReserve,closeReserve,select,manualLaunch,requestSkill,useSkill,gateHit,addArrow,addLine,linePath,closestPath,samplePath,spawnCluster,popBubble,update,launch,finish,beginTrain,attachMouse,shooMouse,tickMouse,mouseEligible,distanceSegment,takeBubble,charge,spawnRoute,spawnKnot,hitKnot,chainContact};
 })();

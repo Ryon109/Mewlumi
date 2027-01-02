@@ -98,3 +98,6 @@
 - assets/images/outings/*.webp：6 張 960×720 衍生場景，使用既有 sweet-dream.webp、postal-lulu.webp、postal-noah.webp、village.webp 裁切和合成，無新生圖。依場景/seed 按需載入，使用真實貓個體照片渲染器與光影採樣。
 - port-notice-felt.webp、port-travel-basket-felt.webp、port-mailbox-felt.webp：本次使用者授權的單張透明原創羊毛場景物件圖集，三件拆圖。原 mission-travel-basket.webp 委託籃保持不變。
 - port-garden.webp：只用專案既有氈草地材質覆蓋烘焙粉色方墊，不更改座標/互動。
+
+## v0.8.1c
+- assets/images/mouse-idle.webp、mouse-run.webp、mouse-carry.webp、mouse-flee.webp：使用者本次獲准的一張透明羊毛氈黑鼠角色圖集，分切四種動作。按關卡圖集載入，圖檔總計約 164KB，只有一隻實際黑鼠生效。可在無圖時使用程式繪製透明鼠備援。

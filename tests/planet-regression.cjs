@@ -81,3 +81,26 @@ const echoRegression=vm.runInContext(`(()=>{
 })()`,c);
 console.log(echoRegression);assert(echoRegression.echoNoGuide&&echoRegression.mainGuide&&echoRegression.echoFiber&&echoRegression.echoNoStock&&echoRegression.mainStock&&echoRegression.flag===false&&echoRegression.legacy===true);
 console.log('PASS clone guide/earnings invariants, gate visual separate from physics, effect preference legacy/save.');
+// Occasional mouse is deterministic, independent of physics RNG, and never grants a receipt.
+const mouseRegression=vm.runInContext(`(()=>{
+ const E=Engine,seed=713,base=E.create(seed,2,0),compare=E.create(seed,2,0);
+ E.attachMouse(base,seed);const independent=base.rand()===compare.rand();
+ const planA=E.attachMouse(E.create(seed,2,0),seed),planB=E.attachMouse(E.create(seed,2,0),seed);
+ const stable=JSON.stringify(planA)===JSON.stringify(planB);
+ let planned=0;for(let i=1;i<=4096;i++)if(E.attachMouse({},Math.imul(i,0x9e3779b1)).status==='waiting')planned++;
+ const newRound=()=>{const s=E.create(seed,2,0);Fiber.attach(s,seed,true);s.polish=true;E.start(s);E.attachMouse(s,seed);Object.assign(s.mouse,{status:'waiting',spawnAt:10});s.time=10;s.balls[0].age=.5;s.balls[0].y=270;E.tickMouse(s);return s};
+ const clicked=newRound(),m=clicked.mouse,stock=clicked.reserve.count,before=JSON.stringify(clicked.colors),count=clicked.balls.length;
+ const shoo=E.shooMouse(clicked),again=E.shooMouse(clicked);clicked.time=m.deadline+.1;E.tickMouse(clicked);
+ const safeClick=shoo&&!again&&m.status==='done'&&clicked.balls.length===count&&clicked.reserve.count===stock&&JSON.stringify(clicked.colors)===before;
+ const stolen=newRound();const original=stolen.balls[0];E.launch(stolen,'right',true,200,290);const echo=stolen.balls.at(-1);E.launch(stolen,'right',false,300,240);const second=stolen.balls.at(-1);second.age=.5;
+ stolen.time=stolen.mouse.deadline;E.tickMouse(stolen);
+ const oneOnly=stolen.mouse.stolen===1&&!stolen.balls.includes(original)&&stolen.balls.includes(echo)&&stolen.balls.includes(second)&&stolen.reserve.count===0&&stolen.gateHits===0&&stolen.colors.every(n=>n===0);
+ E.tickMouse(stolen);const noRepeat=stolen.balls.length===2;
+ const gated=newRound(),atGate=gated.balls[0];atGate.gate=3;atGate.y=608;E.launch(gated,'left',true,120,200);gated.time=gated.mouse.deadline;E.tickMouse(gated);const retreat=gated.mouse.status==='retreated'&&gated.balls.includes(atGate)&&gated.balls.length===2;
+ const empty=newRound();empty.balls=[];empty.time=empty.mouse.deadline;E.tickMouse(empty);const emptySafe=empty.mouse.status==='retreated'&&empty.mouse.stolen===0;
+ const late=newRound();E.beginTrain(late);const trainSafe=late.mouse.status==='done'&&!E.shooMouse(late)&&late.balls.length===0;late.time=59.9;const last=E.manualLaunch(late,'left');let n=0;while(!late.finished&&n++<5000)E.update(late,E.DT);
+ const bag=emptyBasket(),settle=depositTrain(late,bag),dup=depositTrain(late,bag);
+ return {planned,independent,stable,safeClick,oneOnly,noRepeat,retreat,emptySafe,trainSafe,last,finished:late.finished,settle,dup}
+})()`,c);
+console.log(mouseRegression);assert(mouseRegression.planned/4096>.24&&mouseRegression.planned/4096<.26&&mouseRegression.independent&&mouseRegression.stable&&mouseRegression.safeClick&&mouseRegression.oneOnly&&mouseRegression.noRepeat&&mouseRegression.retreat&&mouseRegression.emptySafe&&mouseRegression.trainSafe&&mouseRegression.last&&mouseRegression.finished&&mouseRegression.settle&&!mouseRegression.dup);
+console.log('PASS mouse independent 25%, click once, exactly one eligible timeout theft, echo/gate/no-ball immunity, train cleanup and single settlement.');

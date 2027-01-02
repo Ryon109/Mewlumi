@@ -141,3 +141,7 @@ body,body :is(button,h1,h2,h3,small,p,b,span,input,select,textarea){font-family:
 #field #reserveAll:disabled{opacity:.50;pointer-events:none}
 #field #reserveAll:not(:disabled):active{background:#fff0b1;box-shadow:0 0 10px #ffe2a6}
 #field :is(#reserveOne,#reserveAll)[hidden]{display:none!important}
+
+#field #mouseTarget{position:absolute;z-index:8;min-width:44px;min-height:44px;border-radius:50%;transform:translate(-50%,-50%);background:transparent;touch-action:manipulation;cursor:pointer}
+#field #mouseTarget:focus-visible{outline:2px dashed #ffdf91;outline-offset:1px}
+#field #mouseTarget[hidden]{display:none!important}
