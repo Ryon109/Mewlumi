@@ -8,7 +8,7 @@ function companionThrowPose(drop,side,time){
 }
 // Scenery is cached on a second canvas. Coordinates, collisions and clock belong to Engine.
 function creekArt(){
- const fiber=new Image(),ground=new Image(),image=new Image(),bg=$('valley'),cv=$('current'),smallMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ const fiber=new Image(),ground=new Image(),image=new Image(),bg=$('valley'),cv=$('current'),smallMotion={get matches(){return effectsReduced()}};
  const cream='#fff0d2',gold='#ffda91',mist='#e5d9e7',palette=['#b7e2f9','#c1e5bc','#ffc6ca','#e0c9ff','#ffe1a4'];
  let feltCached=false,k=1,portX=32,ready=false,levelHeight=Engine.FIELD_H,upperHeight=Engine.FIELD_UPPER;
  const brush=(g,id,x,y,w,h,angle=0,alpha=1)=>{
@@ -163,7 +163,17 @@ function creekArt(){
   }
   glow(g,b.x,b.y,r*2,'#ffdc885e');
   if(b.dye!=null)glow(g,b.x,b.y,39,Engine.COLORS[b.dye]+'bb');
-  stampPart(g,'orb',b.x,b.y,r*2.36,Math.sin(b.age*4)*.35); 
+  if(b.echo){g.save();g.globalAlpha=.75;brush(g,'shell',b.x,b.y,r*2.2,r*2.2);g.restore();oval(g,b.x,b.y,r*.95,r*.95,null,'#e5f9edb9',1.15);brush(g,'shine',b.x-r*.35,b.y-r*.52,r*.72)}else stampPart(g,'orb',b.x,b.y,r*2.36,Math.sin(b.age*4)*.35); 
+ }
+ function gateFalls(g,s){
+  const now=s.time+(s.drainTime||0)+(s.visualTail||0);
+  for(const v of s.gateVisuals||[]){
+   const duration=smallMotion.matches?.18:.34,age=now-v.at;if(age<0||age>=duration)continue;
+   const u=sm(sat(age/duration)),x=mix(v.x,(v.index+.5)*35,u),y=mix(v.y,v.train?657:640,u),radius=(v.echo?13:19)*(1-.76*u);
+   g.save();g.globalAlpha=1-u*.9;
+   if(!smallMotion.matches){glow(g,x,y,21*(1-u)+6,'#ffd890a0');for(let i=0;i<4;i++)brush(g,'twinkle',x+Math.sin(i*2.4)*u*17,y-9-u*15+i*3,3*(1-u)+1,0,i,.6)}
+   if(v.echo){brush(g,'shell',x,y,radius*2.2,radius*2.2);oval(g,x,y,radius*.95,radius*.95,null,'#e5f9edb9',1)}else stampPart(g,'orb',x,y,radius*2.36,.3*u);g.restore()
+  }
  }
  function arrivals(g,s){
   const u=clamp((s.time-50)/.85,0,1),dx=(1-u)*(420+86);
@@ -190,8 +200,8 @@ function creekArt(){
     brush(g,'twinkle',x+4*Math.sin(t*2+i),605+6*Math.cos(t*2+i),8)
    }
    if(mint){g.beginPath();g.arc(x,628,5,0,Math.PI*2);g.fillStyle='#a3edce';g.fill()}
-   if(mint||type==='release'){
-    brush(g,mint?'ball':'twinkle',x,584,19,19);label(g,mint?'＋2':'↟',x,604,14,mint?'#a3edce':gold,'center',30)
+   if(mint||type==='boost'){
+    brush(g,mint?'ball':'twinkle',x,584,19,19);label(g,mint?'＋2':'＋3',x,604,14,mint?'#a3edce':gold,'center',30)
    }else label(g,'+1',x,583,14,'#dfc7af','center',29)
   });
   const f=s.gateFlash;if(f&&s.time-f.at<.65){const x=f.index*35+17.5,a=1-(s.time-f.at)/.65,c=f.kind==='charge'?'#8cffe1':f.kind==='release'?'#ffdc70':'#fff3cd';g.save();g.globalAlpha=a;glow(g,x,609,f.kind==='release'?57:39,c);for(let j=0;j<5;j++){const d=1-a;brush(g,'twinkle',x+Math.sin(j*2.4)*20*d,607-Math.cos(j*2.4)*25*d,8+8*a)}g.restore()}
@@ -442,26 +452,26 @@ function creekArt(){
   // Reuse a strip of the original wooden gate rather than inventing new art.
   const [u,v,w,h]=feltAtlas.slot2;g.drawImage(fiber,u,v,w,Math.min(18,h),0,0,420,7);
   const mint='#a3edce';
-  label(g,s.train?'蓄能槽已關閉':r.closed?'末段解放 · 槽已關閉':'星梭蓄能槽',104,18,17,r.closed?'#b7bca9':cream,'center',205);
-  label(g,r.closed?'— / 8':r.count+' / 8',377,18,17,r.count===8?gold:mint,'center',78);
+  label(g,s.train?'蓄能槽已關閉':r.closed?'末段收槽 · 槽已關閉':'星梭蓄能槽',98,18,17,r.closed?'#b7bca9':cream,'center',205);
+  label(g,r.closed?'— / 8':r.count+' / 8',265,18,17,r.count===8?gold:mint,'center',78);
   for(let i=0;i<8;i++){
-   const x=26+i*52.5;g.beginPath();g.roundRect(x-22,31,44,42,10);g.fillStyle='#3d4031';g.fill();g.strokeStyle='#ac997772';g.lineWidth=1.5;g.stroke();
+   const x=20+i*38;g.beginPath();g.roundRect(x-17,31,34,42,8);g.fillStyle='#3d4031';g.fill();g.strokeStyle='#ac997772';g.lineWidth=1.5;g.stroke();
    const flying=signal?.kind==='charge'&&age<.48&&i>=signal.before&&i<signal.before+signal.count&&!smallMotion.matches;
-   if(i<r.count&&!flying){glow(g,x,52,28,r.count===8?'#ffd5779f':'#86d3b780');stampPart(g,'orb',x,52,34)}
+   if(i<r.count&&!flying){glow(g,x,52,28,r.count===8?'#ffd5779f':'#86d3b780');stampPart(g,'orb',x,52,29)}
    else{g.beginPath();g.arc(x,52,13,0,Math.PI*2);g.setLineDash([2,4]);g.strokeStyle='#d8cf9b66';g.stroke();g.setLineDash([])}
   }
-  let hint=s.train?'最後一球 · ×1／×3／×5':r.closed?'剩餘時間繼續蒐集纖維':r.count===8?'滿囉！等金燈':signal?.kind==='prepare'?'星梭要出發囉！':signal?.kind==='release'&&age<2?'星梭解放 ×'+signal.count+'！':'綠燈存球　✦　金燈放球';
+  let hint=s.train?'最後一球 · ×1／×3／×5':r.closed?'剩餘時間繼續蒐集纖維':r.count===8?'滿囉！點一下放一顆':signal?.kind==='prepare'?'星梭要出發囉！':signal?.kind==='release'&&age<2?'星梭解放 ×'+signal.count+'！':'點槽放一顆　✦　剩 16 秒收槽';
   if(signal?.kind==='empty'&&age<1.4&&!r.closed)hint='蓄能槽空 · 繼續累積';
-  label(g,hint,210,83,12,r.count===8?gold:mint,'center',405);
+  label(g,hint,155,83,12,r.count===8?gold:mint,'center',305);
   }
   if(signal&&age>=0&&age<1.05){
    if(signal.kind==='charge'&&signal.count&&!smallMotion.matches){
-    for(let i=0;i<signal.count;i++){const p=sat((age-i*.065)/.36);if(p>=1)continue;const x=mix((signal.index+.5)*35,26+(signal.before+i)*52.5,sm(p)),yy=mix(604*upperHeight/690,y+52,sm(p));glow(g,x,yy,24,'#a5ffd68e');stampPart(g,'orb',x,yy,26)}
+    for(let i=0;i<signal.count;i++){const p=sat((age-i*.065)/.36);if(p>=1)continue;const x=mix((signal.index+.5)*35,20+(signal.before+i)*38,sm(p)),yy=mix(604*upperHeight/690,y+52,sm(p));glow(g,x,yy,24,'#a5ffd68e');stampPart(g,'orb',x,yy,26)}
    }
-   if(signal.kind==='prepare'&&!smallMotion.matches){for(let i=0;i<signal.count;i++){const p=sm(sat(age/.6)),sx=26+i*52.5,ex=i%2?377:43;const xx=mix(sx,ex,p),yy=mix(y+52,119*upperHeight/690,p);glow(g,xx,yy,18,'#ffe2a86a');brush(g,'twinkle',xx,yy,10)}}
+   if(signal.kind==='prepare'&&!smallMotion.matches){for(let i=0;i<signal.count;i++){const p=sm(sat(age/.6)),sx=20+i*38,ex=i%2?377:43;const xx=mix(sx,ex,p),yy=mix(y+52,119*upperHeight/690,p);glow(g,xx,yy,18,'#ffe2a86a');brush(g,'twinkle',xx,yy,10)}}
    if(signal.kind==='release'){
     const a=1-age/1.05;g.save();g.globalAlpha=a;glow(g,210,y+39,95,'#ffcf7b80');
-    if(!smallMotion.matches)for(let i=0;i<signal.count;i++){const sx=26+i*52.5,ex=i%2?377:43,p=sm(sat(age/.68));let xx=mix(sx,ex,p),yy=mix(y+52,119,p);brush(g,'twinkle',xx,yy,13,13,age*4)}
+    if(!smallMotion.matches)for(let i=0;i<signal.count;i++){const sx=20+i*38,ex=i%2?377:43,p=sm(sat(age/.68));let xx=mix(sx,ex,p),yy=mix(y+52,119,p);brush(g,'twinkle',xx,yy,13,13,age*4)}
     g.restore()
    }
   }
@@ -528,7 +538,7 @@ function creekArt(){
   if(scroll<636){
    if(s.planetIndex===0)felt.scene(g,motion);else planetMechanics(g,s,motion);
   feverGold(g,s,motion);
-  for(let i=0;i<16;i++)brush(g,'twinkle',18+(i*179)%382,59+(i*43)%460,3+i%5,0,0,.44+.33*Math.sin(i+motion*1.7));
+  if(!smallMotion.matches)for(let i=0;i<16;i++)brush(g,'twinkle',18+(i*179)%382,59+(i*43)%460,3+i%5,0,0,.44+.33*Math.sin(i+motion*1.7));
   const idle=!s.running&&!s.finished;
   const fade=s.intro?sm(sat((s.intro.p-.08)/.77)):(idle?0:1);
   const demo=[[88,224,2],[326,220,0],[308,328,4],[114,405,1],[295,460,3]];
@@ -549,8 +559,8 @@ function creekArt(){
    growingBubble(g,s,q)
   }
   g.globalAlpha=1;
-  if(s.train&&!b)arrivals(g,s);else gates(g,s,t);
-  felt.paintDrops(g,s,t);
+  if(s.train&&!b)arrivals(g,s);else gates(g,s,t);gateFalls(g,s);
+  if(!smallMotion.matches)felt.paintDrops(g,s,t);
   for(const a of s.arrows)road(g,a,false);
   if(drawing)road(g,drawing,true);
   for(const b of s.balls){if(b.rail)road(g,b.rail.path,false);marble(g,b)}

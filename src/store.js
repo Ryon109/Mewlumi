@@ -95,7 +95,7 @@ function missionRedeemPlan(value,npc){
  book.stamps[npc]-=3;book.plans.push(npc);return {...value,missionBook:book}
 }
 
-const empty=()=>({v:1,planetProgress:true,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
+const empty=()=>({v:1,planetProgress:true,effectsEnabled:true,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bounded=(x,max)=>Math.max(0,Math.min(max,Math.floor(Number(x)||0)));
 function newCat(o){
@@ -123,7 +123,7 @@ function parseSave(d){
  a.unlocked=bounded(d.unlocked,5);
  if(d.unlocked==null)a.unlocked=Math.min(5,a.boxes);
  if(!d.planetProgress){a.bests[0]=Math.max(a.bests[0],a.shuttle.best||0);if(a.born&&a.shuttle.best>=planetUnlockGoal[0])a.unlocked=Math.max(a.unlocked,1)}
- a.planetProgress=true;
+ a.planetProgress=true;a.effectsEnabled=d.effectsEnabled!==false;
  a.firstWish=typeof d.firstWish==='string'?d.firstWish.slice(0,52):'';
  a.world=Math.min(a.unlocked,a.world);a.magic=d.magic===true;
  if(d.infused)a.infused=sanitize(d.infused);
@@ -171,6 +171,8 @@ function createSaveSlot(getStorage){
 const progressSlot=createSaveSlot(()=>localStorage);
 let st=empty(),fault=false,foreign=false,settingsTimer=0;
 try{st=progressSlot.load();Object.assign(vol,st.vol)}catch{fault=true}
+function effectsReduced(){return st.effectsEnabled===false||matchMedia('(prefers-reduced-motion: reduce)').matches}
+function syncEffects(){document.body.classList.toggle('effectsOff',st.effectsEnabled===false)}
 function saveConflict(){
  if(!foreign)toast('其他分頁已變更進度。請先匯出本頁進度，再重新整理。',8000);
  foreign=true;

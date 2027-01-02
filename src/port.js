@@ -5,6 +5,7 @@ const jump=(title,key,cl='')=>btn(title,'go',cl,key);
 const title=(h,s='')=>'<div class="title"><h2>'+h+'</h2><p>'+s+'</p></div>';
 function toast(s,ms=2000){clearTimeout(toastTime);$('alert').textContent=s;$('alert').classList.add('up');toastTime=setTimeout(()=>$('alert').classList.remove('up'),ms)}
 function hud(){
+ syncEffects();
  const onField=page==='pin'&&isStoryPlanet(st.world);
  document.body.classList.toggle('firstWish',onField);document.body.dataset.page=page;
  if(onField)$('resources').replaceChildren();
@@ -68,7 +69,8 @@ function custom(){
 }
 function settings(){
  popup(title('星願之書',''+(foreign?'其他分頁已變更進度，請先匯出再重新整理':fault?'目前無法自動存檔':'進度自動保存在這個瀏覽器'))+
- routeLinks()+'<div class="volume">'+[['music','背景音樂'],['fx','遊戲音效'],['cat','貓咪聲音']].map(([k,n])=>'<label>'+n+'<input type="range" data-vol="'+k+'" min="0" max="100" value="'+Math.round(vol[k]*100)+'"><output>'+Math.round(vol[k]*100)+'%</output></label>').join('')+'</div><div class="row">'+btn('試聽音效','audition','pill')+btn('音效出處','credits','pill')+'</div><div class="seam"></div><div class="row">'+btn('匯出進度','export','gold')+btn('匯入存檔','load','pill')+'</div><p>換裝置或清除瀏覽資料前，請先匯出 .mewsave。</p><div class="row">'+btn('遊戲說明','help','pill')+btn('重看開場','qiReplay','pill')+btn('重看新手教學','qiTutorialReplay','pill')+btn('星願繪本','story','pill')+btn('星球圖鑑','planetDex','pill',st.world)+btn('願星技能','qiSkills','pill')+btn('小屋互動指南','qiRoom','pill')+'</div><div class="seam"></div>'+btn('清除本地紀錄','resetProgress','danger'),'routeBook');
+ routeLinks()+'<label class="effectsSetting"><input id="effectsToggle" type="checkbox" '+(st.effectsEnabled!==false?'checked':'')+'> 顯示裝飾特效（關閉可節省資源）</label><div class="volume">'+[['music','背景音樂'],['fx','遊戲音效'],['cat','貓咪聲音']].map(([k,n])=>'<label>'+n+'<input type="range" data-vol="'+k+'" min="0" max="100" value="'+Math.round(vol[k]*100)+'"><output>'+Math.round(vol[k]*100)+'%</output></label>').join('')+'</div><div class="row">'+btn('試聽音效','audition','pill')+btn('音效出處','credits','pill')+'</div><div class="seam"></div><div class="row">'+btn('匯出進度','export','gold')+btn('匯入存檔','load','pill')+'</div><p>換裝置或清除瀏覽資料前，請先匯出 .mewsave。</p><div class="row">'+btn('遊戲說明','help','pill')+btn('重看開場','qiReplay','pill')+btn('重看新手教學','qiTutorialReplay','pill')+btn('星願繪本','story','pill')+btn('星球圖鑑','planetDex','pill',st.world)+btn('願星技能','qiSkills','pill')+btn('小屋互動指南','qiRoom','pill')+'</div><div class="seam"></div>'+btn('清除本地紀錄','resetProgress','danger'),'routeBook');
+ $('effectsToggle').onchange=e=>{st.effectsEnabled=e.target.checked;syncEffects();persist()};
  q('.volume').oninput=e=>{let el=e.target;vol[el.dataset.vol]=+el.value/100;vol.mute=false;el.nextElementSibling.value=el.value+'%';setLevels();queueSettings()}
 }
 function credits(){

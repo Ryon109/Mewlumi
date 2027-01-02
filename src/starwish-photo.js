@@ -35,20 +35,20 @@ const stages={
  noah:{x:.690,y:.845,span:.49,depth:.10},
  outing:{x:.694,y:.845,span:.48,depth:.10}
 };
-function positions(id,n){
- const s=stages[id],x=s.x,y=s.y,d=s.span,z=s.depth;
- if(n===1)return [{x,y,width:187}];
+function positions(id,n,override=null){
+ const s=override||stages[id],x=s.x,y=s.y,d=s.span,z=s.depth;
+ if(n===1)return [{x,y,width:s.width||187}];
  if(n===2)return [{x:x-d*.21,y:y-z*.12,width:153},{x:x+d*.21,y,width:153}];
  if(n===3)return [{x:x-d*.34,y:y-z*.2,width:137},{x:x,y:y-z*.30,width:132},{x:x+d*.34,y,width:137}];
  if(n===4)return [{x:x-d*.23,y:y-z*.88,width:117},{x:x+d*.23,y:y-z*.84,width:117},{x:x-d*.30,y,width:128},{x:x+d*.25,y:y+z*.10,width:126}];
  return [{x:x-d*.32,y:y-z,width:103},{x,y:y-z*1.06,width:101},{x:x+d*.32,y:y-z*.9,width:106},{x:x-d*.19,y,width:121},{x:x+d*.20,y:y+z*.06,width:121}];
 }
 function grain(g,W,H,seed){let n=seed||1;for(let i=0;i<16000;i++){n=(Math.imul(n,1664525)+1013904223)>>>0;let x=n%W;n=(Math.imul(n,1664525)+1013904223)>>>0;let y=n%H;g.fillStyle=i%2?'#fff6df06':'#4d2e2806';g.fillRect(x,y,1,1)}}
-async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',spriteRenderer=root.MewlumiPhotoSprite,scaleFor=()=>1,lightingEnabled=true,lightingScene=receipt.missionId}={}){
+async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',spriteRenderer=root.MewlumiPhotoSprite,scaleFor=()=>1,lightingEnabled=true,lightingScene=receipt.missionId,stageOverride=null}={}){
  if(!receipt?.cats?.length||receipt.cats.length>5||!scenes[receipt.missionId]||!spriteRenderer||!root.MewlumiPhotoLight)throw new Error('Invalid postcard renderer input');
  const W=960,H=720;canvas.width=W;canvas.height=H;const g=canvas.getContext('2d');
- const image=await img(sceneArt||assetRoot+assets[receipt.missionId]);cover(g,image,0,0,W,H);
- const pos=positions(receipt.missionId,receipt.cats.length),scene=stages[receipt.missionId],texture=lightingEnabled?root.MewlumiPhotoLight.sampleTexture(g,receipt.missionId):null;
+ const image=sceneArt&&typeof sceneArt!=='string'?sceneArt:await img(sceneArt||assetRoot+assets[receipt.missionId]);cover(g,image,0,0,W,H);
+ const pos=positions(receipt.missionId,receipt.cats.length,stageOverride),scene=stageOverride||stages[receipt.missionId],texture=lightingEnabled?root.MewlumiPhotoLight.sampleTexture(g,receipt.missionId,stageOverride?[(scene.x-.11)*W,(scene.y-.055)*H]:null):null;
  // Single capture: pose and expression depend on delivery seed, scene and individual
  // identity. The selected pose does not become a saved gameplay gene.
  let entries=[];

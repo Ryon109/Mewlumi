@@ -93,3 +93,8 @@
 - `assets/images/port-notice.svg`、`assets/images/port-mailbox.svg`：原創程序 SVG 剪紙公告板、郵箱，星願港路線入口。
 - 幽光星：`src/creek-art.js` 程序描繪，沿用既有羊毛氈圖集；無新增圖檔與外部授權。
 - `assets/images/sendoff/adoption.gif` 及 `adoption-still.webp`：沿用 v0.8.0 原送養動畫/靜態備援，擴大至出遊與日常拜訪。
+
+## v0.8.1b
+- assets/images/outings/*.webp：6 張 960×720 衍生場景，使用既有 sweet-dream.webp、postal-lulu.webp、postal-noah.webp、village.webp 裁切和合成，無新生圖。依場景/seed 按需載入，使用真實貓個體照片渲染器與光影採樣。
+- port-notice-felt.webp、port-travel-basket-felt.webp、port-mailbox-felt.webp：本次使用者授權的單張透明原創羊毛場景物件圖集，三件拆圖。原 mission-travel-basket.webp 委託籃保持不變。
+- port-garden.webp：只用專案既有氈草地材質覆蓋烘焙粉色方墊，不更改座標/互動。

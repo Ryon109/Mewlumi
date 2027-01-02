@@ -13,6 +13,10 @@ const profiles=Object.freeze({
  // sunrise backlighting and warm green-gold grass reflection.
  lulu:{name:'日出逆光',dir:[.71,-.70,.45],key:[1.15,1.04,.80],ambient:[.90,.86,.72],exposure:.94,contrast:.27,wrap:.14,rim:.19,shadow:[59,51,25],cast:[-.34,.17],shadowStrength:.31,groundBounce:.14,blur:.39},
  // low amber lighthouse fill from left, cool purple twilight from opposite sky.
+ 'outing-meadow':{name:'花田暖光',dir:[-.45,-.68,.65],key:[1.14,1.04,.83],ambient:[.97,.87,.73],exposure:.94,contrast:.26,wrap:.15,rim:.12,shadow:[75,43,27],cast:[.31,.14],shadowStrength:.35,groundBounce:.13,blur:.34},
+ 'outing-day':{name:'草地漫射光',dir:[-.52,-.70,.63],key:[1.10,1.05,.88],ambient:[.96,.93,.82],exposure:.96,contrast:.25,wrap:.17,rim:.11,shadow:[56,46,32],cast:[.27,.11],shadowStrength:.34,groundBounce:.15,blur:.35},
+ 'outing-night':{name:'星夜冷暖光',dir:[-.66,-.52,.57],key:[.98,.99,1.09],ambient:[.75,.78,.92],exposure:.78,contrast:.30,wrap:.15,rim:.17,shadow:[32,28,47],cast:[.29,.12],shadowStrength:.40,groundBounce:.14,blur:.40},
+ 'outing-moon':{name:'月光與樹洞暖星',dir:[-.58,-.64,.55],key:[1.04,1.00,1.08],ambient:[.78,.81,.94],exposure:.84,contrast:.33,wrap:.13,rim:.16,shadow:[42,35,44],cast:[.30,.13],shadowStrength:.40,groundBounce:.13,blur:.39},
  noah:{name:'燈塔暖光 × 暮色',dir:[-.75,-.44,.55],key:[1.14,.99,.81],ambient:[.81,.85,.97],exposure:.87,contrast:.32,wrap:.11,rim:.17,shadow:[36,27,40],cast:[.30,.13],shadowStrength:.37,groundBounce:.11,blur:.34}
 });
 const neutral={name:'無場景光影',dir:[-.4,-.6,.7],key:[1.05,1.02,.97],ambient:[.95,.95,.95],exposure:1,contrast:.20,wrap:.15,rim:.07,shadow:[43,35,30],cast:[.13,.09],shadowStrength:.25,groundBounce:0,blur:.15};
@@ -35,8 +39,8 @@ function sampleSurface(g,x,y,w){
 // luminance material map. No printed objects, motifs, or source colors are
 // transferred; the original cat pigment and individual pattern stay intact.
 const texturePoints={akuri:[690,552],milu:[203,349],mori:[705,477],lulu:[548,534],noah:[626,540]};
-function sampleTexture(g,id){
- const [cx,cy]=texturePoints[id]||[640,540],N=48,x=clamp(Math.round(cx-N/2),0,g.canvas.width-N),y=clamp(Math.round(cy-N/2),0,g.canvas.height-N);
+function sampleTexture(g,id,point=null){
+ const [cx,cy]=point||texturePoints[id]||[640,540],N=48,x=clamp(Math.round(cx-N/2),0,g.canvas.width-N),y=clamp(Math.round(cy-N/2),0,g.canvas.height-N);
  const d=g.getImageData(x,y,N,N).data,lum=new Float32Array(N*N),map=new Float32Array(N*N);
  for(let i=0;i<lum.length;i++)lum[i]=d[i*4]*.2126+d[i*4+1]*.7152+d[i*4+2]*.0722;
  let sum=0;

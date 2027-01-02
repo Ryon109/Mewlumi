@@ -38,13 +38,13 @@ const creek=(()=>{
  const field=$('field'),scene=$('creek'),artwork=creekArt(),live=$('creekLive');
  let s,seed,party,selected,accumulator=0,gesture=null,view,ready=false,loading=false,blocked=false,lastDraw=-100;
  const active=()=>page==='pin'&&isStoryPlanet(st.world);
- const canPlay=()=>active()&&ready&&!blocked&&!turning&&$('cover').hidden&&!suspended&&!s?.birthTransition&&!['birth','newborn'].includes(s?.loom.winding?.mode);
+ const canPlay=()=>active()&&ready&&!blocked&&!turning&&$('cover').hidden&&!suspended&&!s?.birthTransition&&!s?.resultPending&&!['birth','newborn'].includes(s?.loom.winding?.mode);
  function cancel(){
   gesture=null
  }
  function inputs(){
   const w=s.loom.winding;
-  field.classList.toggle('substage',!!w);if(w)$('companionSkill').hidden=true;
+  field.classList.toggle('substage',!!w);if(w){$('reserveOne').hidden=true;$('reserveAll').hidden=true;}if(w)$('companionSkill').hidden=true;
   const was=field.classList.contains('winding');field.classList.toggle('winding',!!w);
   if(ready&&was!==!!w)resize();
   $('weaveDex').hidden=!w||['birth','newborn'].includes(w.mode);
@@ -159,7 +159,26 @@ const creek=(()=>{
   $('rest').style.top=s.loom.winding?'':center(32);
   $('threadBag').style.top=s.loom.winding?'':center(31);
   $('talent').style.top=s.loom.winding?'':center(663);
-  artwork.layout(view);artwork.paint(s,gameTime)
+  artwork.layout(view);artwork.paint(s,gameTime);syncReserveButtons()
+ }
+ function syncReserveButtons(){
+  const one=$('reserveOne'),all=$('reserveAll'),r=s?.reserve;
+  const visible=!!(r&&view&&!s.loom.winding&&!s.birthTransition&&!s.train&&!s.finished&&!r.closed);
+  one.hidden=all.hidden=!visible;if(!visible)return;
+  const can=!!(r.count&&s.running&&!s.intro&&s.time<44);
+  one.disabled=all.disabled=!can;
+  const center=100*(view.upperHeight+46)/view.levelHeight+'%';
+  one.style.top=all.style.top=center;
+  one.style.height=Math.max(44,92*view.scale)+'px';
+  all.style.height=Math.max(44,58*view.scale)+'px';
+  if(one.dataset.stock!==String(r.count)){
+   one.dataset.stock=String(r.count);one.setAttribute('aria-label','釋放一顆星梭，現有 '+r.count+' 顆');
+   all.setAttribute('aria-label','一次放出 '+r.count+' 顆星梭')
+  }
+ }
+ function activateReserve(all=false){
+  if(!canPlay()||!Engine.releaseReserve(s,all))return;
+  fx('glass_001',.42,1.12);live.textContent=all?'準備放出全部蓄星！':'準備放出一顆蓄星！';syncReserveButtons()
  }
  function syncSkillButton(){
   const el=$('companionSkill'),ready=!!(s&&s.running&&!s.train&&!s.finished&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested&&!s.loom.winding&&!s.birthTransition&&view);
@@ -247,6 +266,7 @@ const creek=(()=>{
  $('threadBag').onclick=()=>{if(canPlay())basketView()};
  $('talent').onclick=()=>{if(canPlay()){if(s.running&&s.skillEnergy>=Engine.SKILL_MAX)activateSkill();else menu()}};
  $('companionSkill').onclick=activateSkill;
+ $('reserveOne').onclick=()=>activateReserve(false);$('reserveAll').onclick=()=>activateReserve(true);
  for(const id of ['west','east'])$(id).onclick=e=>{if(e.detail===0)shoot(id==='west'?'left':'right')};
  function key(e){
   if(!s||!canPlay()||e.repeat||turning||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -281,7 +301,7 @@ const creek=(()=>{
    '<div class="pauseSkill"><small>跟隨夥伴・願星之力</small><b>'+safe(selected.name)+'　·　'+Engine.SKILLS[s.companion]+'</b><p>'+Engine.SKILL_DESC[s.companion]+'</p></div>'+
    btn(playing?'繼續遊戲':'回到星球','creekPlay','primary')+
    '<div class="notes">'+btn(vol.mute?'開啟聲音':'靜音','sound')+btn('毛線籃','basket')+btn('設定・地圖','routeHub')+(!playing?btn('誕生秘密','qiBirthSecret')+btn('願星技能','qiSkills')+(!st.born&&st.world===firstPlanet?btn('領初願之子','qiFirstClaim'): ''):'')+'</div>'+
-   '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線帶星梭去找毛絮。</p><p>綠燈存球，金燈一次放出。願星之力滿了，點貓咪施放。</p><p>列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
+   '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線只引導有梭子核心的本體；空泡泡分身會自動收集毛絮，不計蓄星。</p><p>綠燈存球；點蓄星槽放一顆，按「全放」放出目前全部。剩 16 秒時收槽。金燈增加願星之力，點貓咪施放技能。</p><p>列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
   const sound=q('#modal [data-act="sound"]');
   sound.onclick=()=>{sound.textContent=vol.mute?'靜音':'開啟聲音'}
  }
@@ -335,7 +355,7 @@ const creek=(()=>{
     live.textContent=s.follower.name+'：'+s.skillCard.text+'！';
     voice('meow7',s.follower.o,true)
    }
-   if(s.gateFlash!==flash){const kind=s.gateFlash.kind;fx(kind==='release'||kind==='train'?'glass_001':'drop_002',.46,kind==='charge'?1.23:1);if(kind==='release'||kind==='train')buzz(22)}
+   if(s.gateFlash!==flash){const kind=s.gateFlash.kind;fx('glass_001',.44,kind==='charge'?1.23:kind==='train'?1.13:1.06);if(kind==='release'||kind==='train')buzz(22)}
    if(s.polish&&!s.finished)noticeReady()
   }
   if(!s.reserve)spinFrame(dt);
@@ -344,11 +364,15 @@ const creek=(()=>{
    if(!s.reserve&&(s.loom.board||s.loom.pending.length))return;
    if(depositTrain(s,st.shuttle)){
     s.unlockedNext=harvestPlanetProgress(st,s.planetIndex,s.receipt.total);
-    artwork.paint(s,gameTime);
-    const stored=!foreign&&persist();
-    fx('confirmation_002',.6);
-    live.textContent='本局收集 '+s.receipt.total+' 束';
-    if(stored&&st.shuttle.yarn.length&&startBirth())return;
+    s.resultStored=!foreign&&persist();s.resultPending=true;s.visualTail=0;
+    fx('confirmation_002',.6);live.textContent='本局收集 '+s.receipt.total+' 束';
+   }
+   if(s.resultPending){
+    s.visualTail=(s.visualTail||0)+dt;
+    const duration=effectsReduced()?.18:.34,now=s.time+(s.drainTime||0)+s.visualTail;
+    if(s.gateVisuals?.some(v=>now-v.at<duration)&&s.visualTail<.4)return;
+    s.resultPending=false;
+    if(s.resultStored&&st.shuttle.yarn.length&&startBirth())return;
     result();
    }
    return
@@ -388,9 +412,9 @@ const creek=(()=>{
     live.textContent='在球前方畫短線，引導星梭'
    }
   }else if(s.loom.winding){phaseFrame(dt);const still=s.loom.winding?.mode==='newborn'&&s.loom.winding.at>=14.8;if(t-lastDraw<(still?250:33))return}
-  else if(s.running||s.finished&&!s.receipt)step(dt);
+  else if(s.running||s.finished&&(!s.receipt||s.resultPending))step(dt);
   else if(t-lastDraw<50)return;
-  artwork.paint(s,gameTime,gesture?.line);syncSkillButton();lastDraw=t
+  artwork.paint(s,gameTime,gesture?.line);syncSkillButton();syncReserveButtons();lastDraw=t
  }
- return {visit,cancel,active,followerId:()=>s?.follower?.id,roundActive:()=>!!(s&&(s.running||s.intro||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill}
+ return {visit,cancel,active,followerId:()=>s?.follower?.id,roundActive:()=>!!(s&&(s.running||s.intro||s.resultPending||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill,activateReserve}
 })();

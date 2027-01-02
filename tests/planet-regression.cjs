@@ -38,3 +38,46 @@ const entry=vm.runInContext(`(()=>{
 })()`,c);
 console.log(entry);assert(entry.wrong&&entry.lockedBefore&&entry.unlockedAfter&&entry.world===1&&entry.arrived===1);
 console.log('PASS actual train destination handler blocks locked route and commits unlocked selection.');
+// Manual reservoir accounting; no automatic full slot, gold gate, or close release.
+const reserveManual=vm.runInContext(`(()=>{
+ const E=Engine,s=E.create(71,2,0);Fiber.attach(s,71,true);s.polish=true;E.start(s);
+ for(let i=0;i<4;i++)E.gateHit(s,s.reserve.lanes.indexOf('charge'));
+ E.gateHit(s,s.reserve.lanes.indexOf('boost'));
+ const full=s.reserve.count===8&&s.reserve.spawned===0&&!(s.releaseQueue?.length);
+ const one=E.releaseReserve(s,false),remaining=s.reserve.count;
+ for(let i=0;i<90;i++)E.update(s,E.DT);
+ const spawnedOne=s.reserve.spawned;
+ const all=E.releaseReserve(s,true),repeated=E.releaseReserve(s,true);
+ for(let i=0;i<90;i++)E.update(s,E.DT);
+ const spawnedAll=s.reserve.spawned;
+ // Another fresh charge before close. Closing retires unused capacity, not additional balls.
+ for(let i=0;i<4;i++)E.gateHit(s,s.reserve.lanes.indexOf('charge'));
+ s.time=43.999;E.update(s,E.DT);
+ const closed=s.reserve.closed&&s.reserve.count===0&&s.reserve.spawned===8&&s.reserve.expired===8&&!E.releaseReserve(s,true);
+ // At 59.9 sec the existing last-ball contract allows requested transport to complete.
+ s.time=49.999;E.update(s,E.DT);s.time=59.9;
+ const last=E.manualLaunch(s,'right');let n=0;while(!s.finished&&n++<5000)E.update(s,E.DT);
+ const bag=empty().shuttle,settled=depositTrain(s,bag),dup=depositTrain(s,bag);
+ return {full,one,remaining,spawnedOne,all,repeated,spawnedAll,closed,last,finished:s.finished,settled,dup,landing:s.landing,seconds:s.time};
+})()`,c);
+console.log(reserveManual);
+assert(reserveManual.full&&reserveManual.one&&reserveManual.remaining===7&&reserveManual.spawnedOne===1&&reserveManual.all&&!reserveManual.repeated&&reserveManual.spawnedAll===8&&reserveManual.closed&&reserveManual.last&&reserveManual.finished&&reserveManual.settled&&!reserveManual.dup&&reserveManual.landing>=0);
+console.log('PASS manual reserve: same 8 capacity, one/all debit once, no gold/full/close auto burst, late final train settled once.');
+// Temporary clones keep fibre collisions but cannot follow player guides or earn gate stock.
+const echoRegression=vm.runInContext(`(()=>{
+ const E=Engine,s=E.create(13,2,0);Fiber.attach(s,13,true);s.polish=true;E.start(s);
+ s.pegs=[];s.bubbles=[];const main=s.balls[0];main.x=210;main.y=250;main.vx=0;main.vy=0;
+ E.launch(s,'left',true,70,260);const echo=s.balls.at(-1);echo.vx=0;echo.vy=0;
+ E.addLine(s,[{x:55,y:258},{x:95,y:275}]);E.update(s,E.DT);const echoNoGuide=!echo.rail&&s.arrows.length===1;
+ E.addLine(s,[{x:195,y:250},{x:235,y:260}]);E.update(s,E.DT);const mainGuide=!!main.rail;
+ const fiberBefore=s.colors[0];s.bubbles.push({x:echo.x,y:echo.y,baseX:echo.x,baseY:echo.y,c:0,r:15,phase:0});E.popBubble(s,s.bubbles.at(-1),echo);const echoFiber=s.colors[0]>fiberBefore;
+ const lane=s.reserve.lanes.indexOf('charge'),stock=s.reserve.count,hits=s.gateHits;
+ echo.x=(lane+.5)*35;echo.y=609;echo.vx=0;echo.vy=300;echo.gate=lane;echo.rail=null;E.update(s,E.DT);
+ const echoNoStock=s.reserve.count===stock&&s.gateHits===hits&&s.gateVisuals.some(v=>v.echo);
+ main.x=(lane+.5)*35;main.y=609;main.vx=0;main.vy=300;main.gate=lane;main.rail=null;E.update(s,E.DT);
+ const mainStock=s.reserve.count===stock+2&&s.gateHits===hits+1&&s.gateVisuals.some(v=>!v.echo);
+ const saved=empty();saved.effectsEnabled=false;const flag=parseSave(saved).effectsEnabled,legacy=parseSave({...saved,effectsEnabled:undefined}).effectsEnabled;
+ return {echoNoGuide,mainGuide,echoFiber,echoNoStock,mainStock,flag,legacy};
+})()`,c);
+console.log(echoRegression);assert(echoRegression.echoNoGuide&&echoRegression.mainGuide&&echoRegression.echoFiber&&echoRegression.echoNoStock&&echoRegression.mainStock&&echoRegression.flag===false&&echoRegression.legacy===true);
+console.log('PASS clone guide/earnings invariants, gate visual separate from physics, effect preference legacy/save.');

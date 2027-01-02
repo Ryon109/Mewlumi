@@ -1,11 +1,11 @@
 // Starwish Port: one lightweight CSS paper stage; saved cats supply all appearance and identity.
 const portSlots=[
  {x:35,y:54,size:15,path:'wander',dx:14},
- {x:83,y:57,size:15,path:'sleep',dx:0},
+ {x:58,y:58,size:15,path:'sleep',dx:0},
  {x:25,y:73,size:17,path:'sleep',dx:0},
  {x:13,y:48,size:13,path:'box',dx:0},
  {x:58,y:44,size:11,path:'idle',dx:0},
- {x:36,y:38,size:10,path:'idle',dx:0},
+ {x:45,y:40,size:10,path:'idle',dx:0},
  {x:44,y:63,size:14,path:'play',dx:10},
  {x:66,y:49,size:12,path:'wander',dx:-11},
  {x:54,y:79,size:18,path:'wander',dx:12},
@@ -133,7 +133,7 @@ function portGardenMarkup(cats,total=cats.length,away=0,defer=false){
  '<div class="portResidents" role="group" aria-label="在庭園等候的星糰喵">'+slots+'</div>'+
  '<img class="portBoxLip" src="./assets/images/port-box-lip.webp" alt="" aria-hidden="true" '+(residents.some(v=>v.motion==='box')?'':'hidden')+'> '+
  (!residents.length?'<div class="portEmpty"><h3>'+(away?'小旅人正在出遊':'庭園正在等第一位小旅人')+'</h3><p>'+(away?'牠們很快就會回到星願港。':'等你編織出新的星糰喵，牠就會在這裡生活。')+'</p>'+(away?jump('查看旅途','box','portLeaf'):'<small>✦ 點背景的星願列車出發</small>')+'</div>':'')+
- '<div class="portGardenFoot">'+btn('<img src="./assets/images/port-notice.svg" alt=""><span>委託公告欄</span>','missionBoard','portLeaf sceneProp')+btn('<img src="./assets/images/mission-travel-basket.webp" alt=""><span>自由出遊</span>','missionDetail','portLeaf sceneProp outingLeaf','outing|outing')+jump('<img src="./assets/images/port-mailbox.svg" alt=""><span>星願箱</span>','box','portLeaf sceneProp')+'</div></section>'
+ '<div class="portGardenFoot">'+btn('<img src="./assets/images/port-notice-felt.webp" alt=""><span>委託公告欄</span>','missionBoard','portLeaf sceneProp noticeProp')+btn('<img src="./assets/images/port-travel-basket-felt.webp" alt=""><span>自由出遊</span>','missionDetail','portLeaf sceneProp outingLeaf basketProp','outing|outing')+jump('<img src="./assets/images/port-mailbox-felt.webp" alt=""><span>星願箱</span>','box','portLeaf sceneProp mailProp')+'</div></section>'
 }
 // Connected safe spots around paths, beds and wooden platforms. Cats travel briefly
 // between unoccupied neighbours without inventing or mutating any saved characters.

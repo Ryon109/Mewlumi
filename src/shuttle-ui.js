@@ -94,7 +94,7 @@ function turnRoute(k,after=null){
  if(turning||!navItems.some(x=>x[0]===k))return;if(k===page){if(!$('cover').hidden)closeModal();after?.();return}if(st.pendingBirth&&k!=='pin')return;if(orb){pauseGame();return}
  if(page==='pin'&&k!=='pin'&&creek.active()&&creek.roundActive())return creek.home(k);
  closeModal(false);cancelInputs();turning=true;queueFirstChildCompanion();const leaf=$('leafTurn');leaf.classList.add('turning');fx('bookFlip1',.42);
- const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:380;
+ const ms=effectsReduced()?0:380;
  setTimeout(()=>{go(k);leaf.classList.add('turned')},ms);
  setTimeout(()=>{turning=false;queueFirstChildCompanion();leaf.className='';syncFrames();after?.()},ms*2+30)
 }
@@ -107,7 +107,7 @@ function turnHome(confirm=false,target='port'){
  closeModal();cancelInputs();turning=true;queueFirstChildCompanion();
  const leaf=$('leafTurn');
  leaf.classList.add('turning');fx('bookFlip1',.48);
- const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:380;
+ const ms=effectsReduced()?0:380;
  setTimeout(()=>{go(target);leaf.classList.add('turned')},ms);
  setTimeout(()=>{turning=false;queueFirstChildCompanion();leaf.className=''},ms*2+30)
 }

@@ -180,6 +180,10 @@ const profiles=Object.freeze({
  // sunrise backlighting and warm green-gold grass reflection.
  lulu:{name:'日出逆光',dir:[.71,-.70,.45],key:[1.15,1.04,.80],ambient:[.90,.86,.72],exposure:.94,contrast:.27,wrap:.14,rim:.19,shadow:[59,51,25],cast:[-.34,.17],shadowStrength:.31,groundBounce:.14,blur:.39},
  // low amber lighthouse fill from left, cool purple twilight from opposite sky.
+ 'outing-meadow':{name:'花田暖光',dir:[-.45,-.68,.65],key:[1.14,1.04,.83],ambient:[.97,.87,.73],exposure:.94,contrast:.26,wrap:.15,rim:.12,shadow:[75,43,27],cast:[.31,.14],shadowStrength:.35,groundBounce:.13,blur:.34},
+ 'outing-day':{name:'草地漫射光',dir:[-.52,-.70,.63],key:[1.10,1.05,.88],ambient:[.96,.93,.82],exposure:.96,contrast:.25,wrap:.17,rim:.11,shadow:[56,46,32],cast:[.27,.11],shadowStrength:.34,groundBounce:.15,blur:.35},
+ 'outing-night':{name:'星夜冷暖光',dir:[-.66,-.52,.57],key:[.98,.99,1.09],ambient:[.75,.78,.92],exposure:.78,contrast:.30,wrap:.15,rim:.17,shadow:[32,28,47],cast:[.29,.12],shadowStrength:.40,groundBounce:.14,blur:.40},
+ 'outing-moon':{name:'月光與樹洞暖星',dir:[-.58,-.64,.55],key:[1.04,1.00,1.08],ambient:[.78,.81,.94],exposure:.84,contrast:.33,wrap:.13,rim:.16,shadow:[42,35,44],cast:[.30,.13],shadowStrength:.40,groundBounce:.13,blur:.39},
  noah:{name:'燈塔暖光 × 暮色',dir:[-.75,-.44,.55],key:[1.14,.99,.81],ambient:[.81,.85,.97],exposure:.87,contrast:.32,wrap:.11,rim:.17,shadow:[36,27,40],cast:[.30,.13],shadowStrength:.37,groundBounce:.11,blur:.34}
 });
 const neutral={name:'無場景光影',dir:[-.4,-.6,.7],key:[1.05,1.02,.97],ambient:[.95,.95,.95],exposure:1,contrast:.20,wrap:.15,rim:.07,shadow:[43,35,30],cast:[.13,.09],shadowStrength:.25,groundBounce:0,blur:.15};
@@ -202,8 +206,8 @@ function sampleSurface(g,x,y,w){
 // luminance material map. No printed objects, motifs, or source colors are
 // transferred; the original cat pigment and individual pattern stay intact.
 const texturePoints={akuri:[690,552],milu:[203,349],mori:[705,477],lulu:[548,534],noah:[626,540]};
-function sampleTexture(g,id){
- const [cx,cy]=texturePoints[id]||[640,540],N=48,x=clamp(Math.round(cx-N/2),0,g.canvas.width-N),y=clamp(Math.round(cy-N/2),0,g.canvas.height-N);
+function sampleTexture(g,id,point=null){
+ const [cx,cy]=point||texturePoints[id]||[640,540],N=48,x=clamp(Math.round(cx-N/2),0,g.canvas.width-N),y=clamp(Math.round(cy-N/2),0,g.canvas.height-N);
  const d=g.getImageData(x,y,N,N).data,lum=new Float32Array(N*N),map=new Float32Array(N*N);
  for(let i=0;i<lum.length;i++)lum[i]=d[i*4]*.2126+d[i*4+1]*.7152+d[i*4+2]*.0722;
  let sum=0;
@@ -576,20 +580,20 @@ const stages={
  noah:{x:.690,y:.845,span:.49,depth:.10},
  outing:{x:.694,y:.845,span:.48,depth:.10}
 };
-function positions(id,n){
- const s=stages[id],x=s.x,y=s.y,d=s.span,z=s.depth;
- if(n===1)return [{x,y,width:187}];
+function positions(id,n,override=null){
+ const s=override||stages[id],x=s.x,y=s.y,d=s.span,z=s.depth;
+ if(n===1)return [{x,y,width:s.width||187}];
  if(n===2)return [{x:x-d*.21,y:y-z*.12,width:153},{x:x+d*.21,y,width:153}];
  if(n===3)return [{x:x-d*.34,y:y-z*.2,width:137},{x:x,y:y-z*.30,width:132},{x:x+d*.34,y,width:137}];
  if(n===4)return [{x:x-d*.23,y:y-z*.88,width:117},{x:x+d*.23,y:y-z*.84,width:117},{x:x-d*.30,y,width:128},{x:x+d*.25,y:y+z*.10,width:126}];
  return [{x:x-d*.32,y:y-z,width:103},{x,y:y-z*1.06,width:101},{x:x+d*.32,y:y-z*.9,width:106},{x:x-d*.19,y,width:121},{x:x+d*.20,y:y+z*.06,width:121}];
 }
 function grain(g,W,H,seed){let n=seed||1;for(let i=0;i<16000;i++){n=(Math.imul(n,1664525)+1013904223)>>>0;let x=n%W;n=(Math.imul(n,1664525)+1013904223)>>>0;let y=n%H;g.fillStyle=i%2?'#fff6df06':'#4d2e2806';g.fillRect(x,y,1,1)}}
-async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',spriteRenderer=root.MewlumiPhotoSprite,scaleFor=()=>1,lightingEnabled=true,lightingScene=receipt.missionId}={}){
+async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',spriteRenderer=root.MewlumiPhotoSprite,scaleFor=()=>1,lightingEnabled=true,lightingScene=receipt.missionId,stageOverride=null}={}){
  if(!receipt?.cats?.length||receipt.cats.length>5||!scenes[receipt.missionId]||!spriteRenderer||!root.MewlumiPhotoLight)throw new Error('Invalid postcard renderer input');
  const W=960,H=720;canvas.width=W;canvas.height=H;const g=canvas.getContext('2d');
- const image=await img(sceneArt||assetRoot+assets[receipt.missionId]);cover(g,image,0,0,W,H);
- const pos=positions(receipt.missionId,receipt.cats.length),scene=stages[receipt.missionId],texture=lightingEnabled?root.MewlumiPhotoLight.sampleTexture(g,receipt.missionId):null;
+ const image=sceneArt&&typeof sceneArt!=='string'?sceneArt:await img(sceneArt||assetRoot+assets[receipt.missionId]);cover(g,image,0,0,W,H);
+ const pos=positions(receipt.missionId,receipt.cats.length,stageOverride),scene=stageOverride||stages[receipt.missionId],texture=lightingEnabled?root.MewlumiPhotoLight.sampleTexture(g,receipt.missionId,stageOverride?[(scene.x-.11)*W,(scene.y-.055)*H]:null):null;
  // Single capture: pose and expression depend on delivery seed, scene and individual
  // identity. The selected pose does not become a saved gameplay gene.
  let entries=[];
@@ -1899,7 +1903,7 @@ function turnRoute(k,after=null){
  if(turning||!navItems.some(x=>x[0]===k))return;if(k===page){if(!$('cover').hidden)closeModal();after?.();return}if(st.pendingBirth&&k!=='pin')return;if(orb){pauseGame();return}
  if(page==='pin'&&k!=='pin'&&creek.active()&&creek.roundActive())return creek.home(k);
  closeModal(false);cancelInputs();turning=true;queueFirstChildCompanion();const leaf=$('leafTurn');leaf.classList.add('turning');fx('bookFlip1',.42);
- const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:380;
+ const ms=effectsReduced()?0:380;
  setTimeout(()=>{go(k);leaf.classList.add('turned')},ms);
  setTimeout(()=>{turning=false;queueFirstChildCompanion();leaf.className='';syncFrames();after?.()},ms*2+30)
 }
@@ -1912,7 +1916,7 @@ function turnHome(confirm=false,target='port'){
  closeModal();cancelInputs();turning=true;queueFirstChildCompanion();
  const leaf=$('leafTurn');
  leaf.classList.add('turning');fx('bookFlip1',.48);
- const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:380;
+ const ms=effectsReduced()?0:380;
  setTimeout(()=>{go(target);leaf.classList.add('turned')},ms);
  setTimeout(()=>{turning=false;queueFirstChildCompanion();leaf.className=''},ms*2+30)
 }
@@ -2361,7 +2365,7 @@ function missionRedeemPlan(value,npc){
  book.stamps[npc]-=3;book.plans.push(npc);return {...value,missionBook:book}
 }
 
-const empty=()=>({v:1,planetProgress:true,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
+const empty=()=>({v:1,planetProgress:true,effectsEnabled:true,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bounded=(x,max)=>Math.max(0,Math.min(max,Math.floor(Number(x)||0)));
 function newCat(o){
@@ -2389,7 +2393,7 @@ function parseSave(d){
  a.unlocked=bounded(d.unlocked,5);
  if(d.unlocked==null)a.unlocked=Math.min(5,a.boxes);
  if(!d.planetProgress){a.bests[0]=Math.max(a.bests[0],a.shuttle.best||0);if(a.born&&a.shuttle.best>=planetUnlockGoal[0])a.unlocked=Math.max(a.unlocked,1)}
- a.planetProgress=true;
+ a.planetProgress=true;a.effectsEnabled=d.effectsEnabled!==false;
  a.firstWish=typeof d.firstWish==='string'?d.firstWish.slice(0,52):'';
  a.world=Math.min(a.unlocked,a.world);a.magic=d.magic===true;
  if(d.infused)a.infused=sanitize(d.infused);
@@ -2437,6 +2441,8 @@ function createSaveSlot(getStorage){
 const progressSlot=createSaveSlot(()=>localStorage);
 let st=empty(),fault=false,foreign=false,settingsTimer=0;
 try{st=progressSlot.load();Object.assign(vol,st.vol)}catch{fault=true}
+function effectsReduced(){return st.effectsEnabled===false||matchMedia('(prefers-reduced-motion: reduce)').matches}
+function syncEffects(){document.body.classList.toggle('effectsOff',st.effectsEnabled===false)}
 function saveConflict(){
  if(!foreign)toast('其他分頁已變更進度。請先匯出本頁進度，再重新整理。',8000);
  foreign=true;
@@ -2527,11 +2533,11 @@ function replenishTestStock(){
 // Starwish Port: one lightweight CSS paper stage; saved cats supply all appearance and identity.
 const portSlots=[
  {x:35,y:54,size:15,path:'wander',dx:14},
- {x:83,y:57,size:15,path:'sleep',dx:0},
+ {x:58,y:58,size:15,path:'sleep',dx:0},
  {x:25,y:73,size:17,path:'sleep',dx:0},
  {x:13,y:48,size:13,path:'box',dx:0},
  {x:58,y:44,size:11,path:'idle',dx:0},
- {x:36,y:38,size:10,path:'idle',dx:0},
+ {x:45,y:40,size:10,path:'idle',dx:0},
  {x:44,y:63,size:14,path:'play',dx:10},
  {x:66,y:49,size:12,path:'wander',dx:-11},
  {x:54,y:79,size:18,path:'wander',dx:12},
@@ -2659,7 +2665,7 @@ function portGardenMarkup(cats,total=cats.length,away=0,defer=false){
  '<div class="portResidents" role="group" aria-label="在庭園等候的星糰喵">'+slots+'</div>'+
  '<img class="portBoxLip" src="./assets/images/port-box-lip.webp" alt="" aria-hidden="true" '+(residents.some(v=>v.motion==='box')?'':'hidden')+'> '+
  (!residents.length?'<div class="portEmpty"><h3>'+(away?'小旅人正在出遊':'庭園正在等第一位小旅人')+'</h3><p>'+(away?'牠們很快就會回到星願港。':'等你編織出新的星糰喵，牠就會在這裡生活。')+'</p>'+(away?jump('查看旅途','box','portLeaf'):'<small>✦ 點背景的星願列車出發</small>')+'</div>':'')+
- '<div class="portGardenFoot">'+btn('<img src="./assets/images/port-notice.svg" alt=""><span>委託公告欄</span>','missionBoard','portLeaf sceneProp')+btn('<img src="./assets/images/mission-travel-basket.webp" alt=""><span>自由出遊</span>','missionDetail','portLeaf sceneProp outingLeaf','outing|outing')+jump('<img src="./assets/images/port-mailbox.svg" alt=""><span>星願箱</span>','box','portLeaf sceneProp')+'</div></section>'
+ '<div class="portGardenFoot">'+btn('<img src="./assets/images/port-notice-felt.webp" alt=""><span>委託公告欄</span>','missionBoard','portLeaf sceneProp noticeProp')+btn('<img src="./assets/images/port-travel-basket-felt.webp" alt=""><span>自由出遊</span>','missionDetail','portLeaf sceneProp outingLeaf basketProp','outing|outing')+jump('<img src="./assets/images/port-mailbox-felt.webp" alt=""><span>星願箱</span>','box','portLeaf sceneProp mailProp')+'</div></section>'
 }
 // Connected safe spots around paths, beds and wooden platforms. Cats travel briefly
 // between unoccupied neighbours without inventing or mutating any saved characters.
@@ -2777,6 +2783,7 @@ const jump=(title,key,cl='')=>btn(title,'go',cl,key);
 const title=(h,s='')=>'<div class="title"><h2>'+h+'</h2><p>'+s+'</p></div>';
 function toast(s,ms=2000){clearTimeout(toastTime);$('alert').textContent=s;$('alert').classList.add('up');toastTime=setTimeout(()=>$('alert').classList.remove('up'),ms)}
 function hud(){
+ syncEffects();
  const onField=page==='pin'&&isStoryPlanet(st.world);
  document.body.classList.toggle('firstWish',onField);document.body.dataset.page=page;
  if(onField)$('resources').replaceChildren();
@@ -2840,7 +2847,8 @@ function custom(){
 }
 function settings(){
  popup(title('星願之書',''+(foreign?'其他分頁已變更進度，請先匯出再重新整理':fault?'目前無法自動存檔':'進度自動保存在這個瀏覽器'))+
- routeLinks()+'<div class="volume">'+[['music','背景音樂'],['fx','遊戲音效'],['cat','貓咪聲音']].map(([k,n])=>'<label>'+n+'<input type="range" data-vol="'+k+'" min="0" max="100" value="'+Math.round(vol[k]*100)+'"><output>'+Math.round(vol[k]*100)+'%</output></label>').join('')+'</div><div class="row">'+btn('試聽音效','audition','pill')+btn('音效出處','credits','pill')+'</div><div class="seam"></div><div class="row">'+btn('匯出進度','export','gold')+btn('匯入存檔','load','pill')+'</div><p>換裝置或清除瀏覽資料前，請先匯出 .mewsave。</p><div class="row">'+btn('遊戲說明','help','pill')+btn('重看開場','qiReplay','pill')+btn('重看新手教學','qiTutorialReplay','pill')+btn('星願繪本','story','pill')+btn('星球圖鑑','planetDex','pill',st.world)+btn('願星技能','qiSkills','pill')+btn('小屋互動指南','qiRoom','pill')+'</div><div class="seam"></div>'+btn('清除本地紀錄','resetProgress','danger'),'routeBook');
+ routeLinks()+'<label class="effectsSetting"><input id="effectsToggle" type="checkbox" '+(st.effectsEnabled!==false?'checked':'')+'> 顯示裝飾特效（關閉可節省資源）</label><div class="volume">'+[['music','背景音樂'],['fx','遊戲音效'],['cat','貓咪聲音']].map(([k,n])=>'<label>'+n+'<input type="range" data-vol="'+k+'" min="0" max="100" value="'+Math.round(vol[k]*100)+'"><output>'+Math.round(vol[k]*100)+'%</output></label>').join('')+'</div><div class="row">'+btn('試聽音效','audition','pill')+btn('音效出處','credits','pill')+'</div><div class="seam"></div><div class="row">'+btn('匯出進度','export','gold')+btn('匯入存檔','load','pill')+'</div><p>換裝置或清除瀏覽資料前，請先匯出 .mewsave。</p><div class="row">'+btn('遊戲說明','help','pill')+btn('重看開場','qiReplay','pill')+btn('重看新手教學','qiTutorialReplay','pill')+btn('星願繪本','story','pill')+btn('星球圖鑑','planetDex','pill',st.world)+btn('願星技能','qiSkills','pill')+btn('小屋互動指南','qiRoom','pill')+'</div><div class="seam"></div>'+btn('清除本地紀錄','resetProgress','danger'),'routeBook');
+ $('effectsToggle').onchange=e=>{st.effectsEnabled=e.target.checked;syncEffects();persist()};
  q('.volume').oninput=e=>{let el=e.target;vol[el.dataset.vol]=+el.value/100;vol.mute=false;el.nextElementSibling.value=el.value+'%';setLevels();queueSettings()}
 }
 function credits(){
@@ -2916,54 +2924,50 @@ function missionAdventureArt(r){
 // keep the v0.7.9 generator above so previously collected postcards stay unchanged.
 const FREE_LANDMARKS=Object.freeze([
  {place:'風鈴花田',events:['聽見花朵被微風吹得叮叮響','撿到一瓣星星形狀的花瓣'],palette:['#9bba8f','#8aa77d','#c9c98e']},
- {place:'星溪小橋',events:['在木橋上看小魚吐泡泡','把溪水裡倒映的星星當成新朋友'],palette:['#8daeaa','#78a194','#b1c0a0']},
+ {place:'星溪小橋',events:['在小橋旁看小魚吐泡泡','把溪水裡倒映的星星當成新朋友'],palette:['#8daeaa','#78a194','#b1c0a0']},
  {place:'蘑菇森林',events:['在巨大香菇傘下顧起自己的小野餐','發現一朵比耳朵還大的蘑菇'],palette:['#9da883','#789b7d','#bdbe99']},
  {place:'月光樹洞',events:['在老樹洞裡發現星星閃爍的祕密','和樹洞旁的小螢火蟲玩了躲貓貓'],palette:['#a7a19d','#838d91','#adac99']},
  {place:'日出草丘',events:['爬上草丘看遠方的太陽','沿著風留下的金色草浪散步'],palette:['#afbc8a','#8eaa78','#c9cb8f']},
- {place:'雲朵小徑',events:['在棉花般的雲朵旁追逐風車','坐在小徑的雲朵邊緣，慢慢數星星'],palette:['#a9c1c4','#91aeb9','#d2c9d5']}
+ {place:'雲朵小徑',events:['在棉花般的雲朵旁追逐風車','坐在小徑邊，慢慢看雲朵飄過'],palette:['#a9c1c4','#91aeb9','#d2c9d5']}
 ]);
 function missionFreeAdventure(r){
  const random=stream(r.seed^0x651cb139),index=Math.floor(random()*FREE_LANDMARKS.length),d=FREE_LANDMARKS[index],phase=index===4?0:index===3?2:Math.floor(random()*3);
- const time=['晨光','午後','星夜'][phase],eventIndex=Math.floor(random()*d.events.length),event=d.events[eventIndex];
+ const alignedPhase=index===5?0:phase;
+ const time=['晨光','午後','星夜'][alignedPhase],eventIndex=Math.floor(random()*d.events.length),event=d.events[eventIndex];
  const ending=['想把這份小小的開心也帶回家。','回程時還在喵喵叫，彷彿有好多故事。','把風景藏進心裡，期待下次再來。'][Math.floor(random()*3)];
- return {place:d.place,time,event,index,phase,eventIndex,letter:time+'時分，'+r.cats[0].name+'來到'+d.place+'，'+event+'。'+ending}
+ return {place:d.place,time,event,index,phase:alignedPhase,eventIndex,letter:time+'時分，'+r.cats[0].name+'來到'+d.place+'，'+event+'。'+ending}
 }
-function missionFreeAdventureArt(r){
- const a=missionFreeAdventure(r),random=stream(r.seed^0xbdce548c),land=FREE_LANDMARKS[a.index],c=document.createElement('canvas');c.width=960;c.height=720;const g=c.getContext('2d');
- const night=a.phase===2,dawn=a.phase===0,sky=night?['#383852','#77779a']:dawn?['#b9c4b0','#ffd8ad']:['#b8d4d5','#eee1c1'];
- const skyGrad=g.createLinearGradient(0,0,0,510);skyGrad.addColorStop(0,sky[0]);skyGrad.addColorStop(1,sky[1]);g.fillStyle=skyGrad;g.fillRect(0,0,960,720);
- const tint=(col)=>{if(!night)return col;const v=parseInt(col.slice(1),16),q=[(v>>16)&255,(v>>8)&255,v&255];return '#'+q.map((x,i)=>Math.floor(x*.78+[25,21,41][i]).toString(16).padStart(2,'0')).join('')};
- function paper(col,path,sh=8){g.save();g.shadowColor=night?'#1a17346b':'#56423553';g.shadowBlur=sh;g.shadowOffsetY=sh*.48;g.fillStyle=tint(col);g.beginPath();path();g.closePath();g.fill();g.restore()}
- function oval(x,y,rx,ry,col,shadow=5,rot=0){paper(col,()=>g.ellipse(x,y,rx,ry,rot,0,Math.PI*2),shadow)}
- function stroke(col,w,path){g.save();g.strokeStyle=tint(col);g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();path();g.stroke();g.restore()}
- function fleck(x,y,col,size=3){paper(col,()=>{g.moveTo(x,y-size);g.lineTo(x+size*.3,y-size*.3);g.lineTo(x+size,y);g.lineTo(x+size*.3,y+size*.3);g.lineTo(x,y+size);g.lineTo(x-size*.3,y+size*.3);g.lineTo(x-size,y);g.lineTo(x-size*.3,y-size*.3)},1)}
- function cloud(x,y,s,col='#f4e5cf'){paper(col,()=>{g.moveTo(x-65*s,y+12*s);g.quadraticCurveTo(x-95*s,y-14*s,x-47*s,y-28*s);g.quadraticCurveTo(x-35*s,y-72*s,x+14*s,y-44*s);g.quadraticCurveTo(x+50*s,y-60*s,x+66*s,y-22*s);g.quadraticCurveTo(x+105*s,y-11*s,x+77*s,y+16*s);g.closePath()},6)}
- oval(dawn?655:755,dawn?193:111,50,50,night?'#ede6cf':'#ffeabd',9);
- if(night){for(let i=0;i<34;i++)fleck(30+random()*900,24+random()*255,'#f6eedc',1.5+random()*4)}else{for(let i=0;i<3;i++)cloud(110+i*326,92+random()*110,.7+random()*.5)}
- for(let i=0;i<3;i++)paper(land.palette[i],()=>{const y=275+i*88;g.moveTo(-10,y+35);g.bezierCurveTo(180,y-95,350,y+74,520,y+4);g.bezierCurveTo(710,y-82,855,y+60,980,y-22);g.lineTo(980,730);g.lineTo(-10,730)});
- paper(a.index===5?'#e6d9d0':'#d8c39d',()=>{g.moveTo(342,730);g.bezierCurveTo(460,603,615,490,538,388);g.lineTo(577,390);g.bezierCurveTo(682,518,555,641,636,730)});
- const tree=(x,y,s)=>{paper('#8e735e',()=>{g.moveTo(x-15*s,y);g.lineTo(x-8*s,y-115*s);g.lineTo(x+10*s,y-115*s);g.lineTo(x+18*s,y)});for(let i=0;i<5;i++)oval(x+(i%3-1)*29*s,y-(109+Math.floor(i/3)*30)*s,39*s,41*s,['#a8b08b','#8fa17f','#bac49c'][i%3],6)};
- function flower(x,y,s,col){stroke('#789571',Math.max(2,4*s),()=>{g.moveTo(x,y);g.quadraticCurveTo(x-7*s,y-30*s,x,y-55*s)});oval(x-9*s,y-20*s,7*s,15*s,'#96ad81',3,-.7);for(let j=0;j<5;j++){const t=j*1.257;oval(x+Math.cos(t)*13*s,y-55*s+Math.sin(t)*13*s,10*s,12*s,col,3,t)}oval(x,y-55*s,7*s,7*s,'#ecd4a1',2)}
- function mushroom(x,y,s,col){paper('#eaddc0',()=>{g.moveTo(x-12*s,y);g.quadraticCurveTo(x-19*s,y-58*s,x-9*s,y-78*s);g.lineTo(x+12*s,y-78*s);g.quadraticCurveTo(x+23*s,y-36*s,x+14*s,y)});paper(col,()=>{g.moveTo(x-60*s,y-57*s);g.quadraticCurveTo(x-20*s,y-143*s,x+24*s,y-109*s);g.quadraticCurveTo(x+50*s,y-93*s,x+60*s,y-57*s);g.quadraticCurveTo(x,y-43*s,x-60*s,y-57*s)});for(let i=0;i<4;i++)oval(x+(i-1.5)*20*s,y-(70+14*(i%2))*s,5*s,6*s,'#efdcc5',1)}
- if(a.index===0){for(let i=0;i<8;i++)flower(40+i*63,463+(i%3)*25,.9+(i%2)*.35,['#d6a0a8','#eed9a9','#ac9ac8'][i%3]);if(a.eventIndex===1)fleck(472,535,'#ffe4b9',18)}
- if(a.index===1){
-  paper('#87b5bc',()=>{g.moveTo(-20,438);g.bezierCurveTo(155,395,250,438,410,469);g.bezierCurveTo(553,499,574,462,650,440);g.lineTo(685,466);g.bezierCurveTo(545,550,370,513,270,510);g.lineTo(-20,516)});
-  for(let i=0;i<7;i++)stroke('#d8ebe2',2,()=>{const x=20+i*74,y=454+(i%3)*12;g.moveTo(x,y);g.lineTo(x+22,y+3)});
-  paper('#a08165',()=>{g.moveTo(142,486);g.quadraticCurveTo(246,375,354,482);g.lineTo(350,510);g.quadraticCurveTo(246,410,146,509)});
-  for(let i=0;i<8;i++)stroke('#795c51',3,()=>{const x=157+i*25,y=468-36*Math.sin(i*Math.PI/7);g.moveTo(x,y);g.lineTo(x+3,y+20)});
-  for(let i=0;i<3;i++)oval(72+i*26,458-i*10,6-i,6-i,'#edf3e2',1)
+// Curated 4:3 photographic compositions from the existing wool/felt assets.
+const FREE_PHOTO_STAGES=Object.freeze([
+ {file:'flower-field.webp',x:.51,y:.84,width:225,light:'outing-meadow'},
+ {file:'star-creek.webp',x:.48,y:.83,width:190,light:'lulu'},
+ {file:'mushroom-forest.webp',x:.49,y:.84,width:225,light:'outing-meadow'},
+ {file:'moon-hollow.webp',x:.54,y:.79,width:207,light:'outing-moon'},
+ {file:'sunrise-hill.webp',x:.62,y:.87,width:187,light:'lulu'},
+ {file:'cloud-path.webp',x:.51,y:.92,width:175,light:'lulu'}
+]);
+function missionFreePhotoStage(r){
+ const a=missionFreeAdventure(r),d=FREE_PHOTO_STAGES[a.index];
+ return {...d,x:d.x+(stream(r.seed^0xa31b9f2)()-.5)*.035,span:.42,depth:.09,
+  lightingScene:a.phase===2?(a.index===3?'outing-moon':'outing-night'):a.phase===0?d.light:'outing-day'};
+}
+async function missionFreeAdventureArt(r){
+ const a=missionFreeAdventure(r),d=missionFreePhotoStage(r),c=document.createElement('canvas');c.width=960;c.height=720;const g=c.getContext('2d');
+ const image=await new Promise((ok,fail)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>fail(new Error('Missing felt outing scene'));im.src='./assets/images/outings/'+d.file});
+ const rng=stream(r.seed^0xbdce548c),zoom=1+rng()*.015,dx=(zoom-1)*960*rng(),dy=(zoom-1)*720*rng();
+ if(a.phase===2&&a.index!==3)g.filter='brightness(.66) saturate(.78)';
+ else if(a.phase===1)g.filter='brightness(1.04) saturate(.91)';
+ g.drawImage(image,-dx,-dy,960*zoom,720*zoom);g.filter='none';
+ if(a.phase===2&&a.index!==3){
+  const wash=g.createLinearGradient(0,0,960,720);wash.addColorStop(0,'#36377165');wash.addColorStop(1,'#51486744');g.fillStyle=wash;g.fillRect(0,0,960,720)
+ }else if(a.phase===0&&a.index!==4&&a.index!==5){
+  const wash=g.createLinearGradient(0,0,960,720);wash.addColorStop(0,'#ffc68b22');wash.addColorStop(1,'#ffffff00');g.fillStyle=wash;g.fillRect(0,0,960,720)
  }
- if(a.index===2){for(let i=0;i<4;i++)tree(50+i*124,370,.80+random()*.25);for(let i=0;i<4;i++)mushroom(78+i*105,480+(i%2)*65,.75+random()*.70,['#bd8689','#cca283','#a7a0be'][i%3])}
- if(a.index===3){paper('#846957',()=>{g.moveTo(108,555);g.quadraticCurveTo(167,413,166,222);g.quadraticCurveTo(203,180,249,230);g.quadraticCurveTo(253,410,340,555)});
-  for(let i=0;i<6;i++)oval(195+(i%3-1)*55,210-Math.floor(i/3)*42,70,68,['#8b9b89','#a7ac88','#97ad94'][i%3]);
-  oval(222,438,38,63,'#564850',4);for(let i=0;i<8;i++)fleck(178+random()*115,386+random()*125,'#f9e0a1',2+random()*5)
- }
- if(a.index===4){paper('#b0b995',()=>{g.moveTo(0,433);g.quadraticCurveTo(235,248,510,403);g.lineTo(510,480);g.lineTo(0,470)});tree(134,428,1.28);for(let i=0;i<15;i++)stroke('#b5b075',4,()=>{const x=60+i*29,y=485+random()*56;g.moveTo(x,y);g.quadraticCurveTo(x+9,y-19,x+21,y-23)})}
- if(a.index===5){for(let i=0;i<4;i++)cloud(50+i*120,400+(i%2)*40,1.22,'#eddfd3');const x=233,y=393;stroke('#a3826b',8,()=>{g.moveTo(x,y);g.lineTo(x,524)});for(let j=0;j<4;j++){const t=j*Math.PI/2;g.save();g.translate(x,y);g.rotate(t+.22);paper(['#c1a2b4','#d7b48e','#a4bdae','#ecd7b1'][j],()=>{g.moveTo(0,0);g.lineTo(55,-28);g.lineTo(76,8);g.lineTo(26,22)});g.restore()}oval(x,y,8,8,'#967664',3)}
- for(let i=0;i<24;i++){const x=20+random()*920,y=570+random()*135;if(x>500&&x<850)continue;flower(x,y,.22+random()*.38,['#d7a1ae','#e8cf93','#c6b9d5'][i%3])}
- // Linen-felt fiber flecks and very fine paper tooth. One lazy render per opened card.
- for(let i=0;i<11000;i++){g.fillStyle=i%2?'#fff7e218':'#49374712';g.fillRect(random()*960,random()*720,1+random()*1.2,1)}
- return c.toDataURL('image/png')
+ if(a.index===3){for(let i=0;i<4+(a.eventIndex?2:0);i++){
+  const x=226+rng()*126,y=410+rng()*110,radius=4+rng()*7,halo=g.createRadialGradient(x,y,0,x,y,radius);
+  halo.addColorStop(0,'#fff5bbcf');halo.addColorStop(.32,'#ffd68d80');halo.addColorStop(1,'#ffd68d00');g.fillStyle=halo;g.fillRect(x-radius,y-radius,radius*2,radius*2)
+ }}
+ return c
 }
 function missionAdventureStamp(canvas,r,a){const g=canvas.getContext('2d');g.save();g.fillStyle='#fff0dbe9';g.strokeStyle='#bca788';g.lineWidth=2;const x=25,y=23,w=296,h=72;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,12);else g.rect(x,y,w,h);g.fill();g.stroke();
  g.fillStyle='#634c57';g.font='bold 28px MewlumiRound, sans-serif';g.fillText(a.place,x+15,y+31);g.fillStyle='#886d60';g.font='18px MewlumiRound, sans-serif';g.fillText('✦ '+a.time+' ・ '+missionDay(r.sentAt),x+15,y+56);g.restore()}
@@ -3032,8 +3036,8 @@ function missionCancelGrab(){missionDrag?.ghost?.remove();missionDrag=null}
 function missionDrop(e){const d=missionDrag;if(!d)return;const z=$('missionBasket')?.getBoundingClientRect(),dragged=!!d.ghost;missionCancelGrab();if(dragged){if(z&&e.clientX>=z.left&&e.clientX<=z.right&&e.clientY>=z.top&&e.clientY<=z.bottom)missionChoose(d.id);missionIgnoreClick=Date.now()+300;e.preventDefault()}}
 function missionConfirm(){const d=missionDraft;if(!d)return;if(!missionSelectValid(st,d.npc,d.kind,d.ids,Date.now()))return toast(d.kind==='outing'?'請選擇今天尚未出遊的夥伴。':'請選擇符合委託需求的星糰喵。');d.blessing=$('missionBlessing')?.value.trim()||'一路星光相伴！';const n=missionNpc(d.npc);popup(title('星願列車準備好了',d.kind==='main'?'這次是永久送養，星糰喵會和 '+n.name+' 一起生活，不會回到港口。':d.kind==='outing'?'牠會在 90 秒後回到原本的小屋或庭園，並寄來旅途明信片。':'牠會在 90 秒後回到星願港，並送來明信片。')+'<div class="missionChosen">'+d.ids.map(id=>{const c=findCat(id);return portrait(c.o,116)+' '+safe(c.name)}).join('')+'</div><div class="row">'+btn('再想一下','missionDetail','pill',d.npc+'|'+d.kind)+btn(d.kind==='main'?'確認永久送養':'一起去探險','missionDispatch','gold')+'</div>','missionModal')}
 function missionDispatch(){const d=missionDraft;if(!d)return;const leavingHome=d.kind==='outing'&&st.home.some(c=>d.ids.includes(c.id));if(leavingHome)collect();const next=missionDepart(st,d.npc,d.kind,d.ids,d.blessing);if(next&&leavingHome)next.accrue=Date.now();if(!missionCommit(next))return toast('尚未成功安排出發，原進度已保留。');const a=next.missionBook.active.at(-1);missionDraft=null;if(page==='home'&&(a.kind==='outing'||a.cats.some(isFirstChild))){stopRoom();home()}if(page==='port')renderPortGarden();fx('confirmation_002',.55);popup(title('列車出發！','下一封信，有牠的故事。')+'<div class="missionAdoptionFilm"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./assets/images/sendoff/adoption-still.webp"><img src="./assets/images/sendoff/adoption.gif" alt="星願港繪本：星願列車與遠行" onerror="this.onerror=null;this.src=\'./assets/images/sendoff/adoption-still.webp\'"></picture></div><div class="missionSendoffCats">'+a.cats.map(c=>portrait(c.o,66)+'<small>'+safe(c.name)+'</small>').join('')+'</div><p>'+(a.kind==='main'?'帶著你的祝福，前往新的家。':'只是出遊喔！牠還會回到原來的家。')+'</p>'+'<p>預計 '+missionClock(a.dueAt)+' 後抵達。離開遊戲也會繼續旅行。</p>'+(leavingHome?jump('回星願小屋','home','gold'):jump('回星願港','port','gold')),'missionModal')}
-function missionInbox(refresh=true){if(refresh)missionRefresh(false);const book=missionBook();$('panel').innerHTML='<section class="missionInbox"><div class="missionPaper">'+title('星願箱','一張明信片，就是一段星光旅程。')+'<p>主線 '+book.mainDone.length+'/5　｜　印章 '+Object.values(book.stamps).reduce((a,b)=>a+b,0)+' 枚</p>'+btn('自由出遊','missionDetail','gold','outing|outing')+btn('接新的委託','missionBoard','pill')+(book.mainDone.length===5?'<p>✦ 五個溫柔心願已完成！下一站到星願列車查看解鎖條件。</p>':'')+'<div class="missionStampRow">'+MISSION_NPCS.map(n=>'<span>'+safe(n.place)+' '+(book.stamps[n.id]||0)+'枚'+(book.mainDone.includes(n.id)?' · '+n.souvenir:'')+'</span>').join('')+'</div><h3>星願列車</h3>'+ (book.active.map(a=>'<p>'+safe(missionNpc(a.npc).name)+' ・ '+a.cats.map(c=>safe(c.name)).join('、')+'　<span data-mission-clock="'+a.dueAt+'">'+missionClock(a.dueAt)+'</span></p>').join('')||'<p>今天沒有正在旅行的星糰喵。</p>')+'<h3>旅途明信片</h3><div class="missionLetters">'+book.cards.slice().reverse().map(r=>btn('<img src="'+missionArt[r.missionId]+'" alt=""><b>'+safe(missionTemporary(r.kind)?missionAdventure(r).place:missionNpc(r.missionId).title)+'</b><small>'+(r.read?'已讀':'✦ 新來信')+' · '+safe(r.cats.map(c=>c.name).join('、'))+'</small>','missionLetter','missionLetter',r.deliveryId)).join('')+'</div><p>印章兌換商品未開放；保留五封主線與最近 25 封日常與自由出遊明信片，可自行下載收藏。</p></div></section>'}
-async function missionLetter(id){const r=missionBook().cards.find(c=>c.deliveryId===id);if(!r)return;const n=missionNpc(r.missionId),a=missionTemporary(r.kind)?missionAdventure(r):null,s=globalThis.MewlumiPostcard.scenes[r.missionId];popup(title(a?a.place:n.title,a?a.time+' ・ '+(r.kind==='outing'?'自由出遊':n.name):n.name)+'<canvas id="missionPhoto" class="missionPhoto" width="960" height="720"></canvas><p id="missionPhotoStatus">正在整理旅途照片…</p><p class="letter">'+safe(a?a.letter:s.letter)+'</p><p>給牠的祝福：'+safe(r.blessing)+'</p><p>'+safe(r.kind==='outing'?'回家獎勵：親密度 +1（不計委託、印章）':r.kind==='daily'?'回港獎勵：親密度 +2、地區印章 ×1':'紀念品：'+n.souvenir)+'</p><div class="row">'+btn('下載照片','missionDownload','gold')+btn('複製圖片','missionCopy','pill')+btn('分享照片','missionSharePhoto','pill')+btn('關閉','close','pill')+'</div>','missionModal');const canvas=$('missionPhoto');try{await globalThis.MewlumiPostcard.draw(canvas,r,{sceneArt:a?missionAdventureArt(r):missionArt[r.missionId],lightingScene:r.kind==='outing'?(a.phase===2?'noah':a.phase===0?'lulu':'outing'):r.missionId,scaleFor:bodyScaleFor,lightingEnabled:true});if(canvas.isConnected){if(r.kind==='outing')missionAdventureStamp(canvas,r,a);canvas.dataset.ready='1';$('missionPhotoStatus').textContent='✦ '+safe(a?a.event:s.caption)}}catch(e){if(canvas.isConnected)$('missionPhotoStatus').textContent='照片暫時無法載入，稍後再試。';console.warn(e)}if(!r.read){const next={...st,missionBook:missionCopy(missionBook())};next.missionBook.cards.find(c=>c.deliveryId===id).read=true;if(missionCommit(next)&&page==='box')missionInbox(false)}}
+function missionInbox(refresh=true){if(refresh)missionRefresh(false);const book=missionBook();$('panel').innerHTML='<section class="missionInbox"><div class="missionPaper">'+title('星願箱','一張明信片，就是一段星光旅程。')+'<p>主線 '+book.mainDone.length+'/5　｜　印章 '+Object.values(book.stamps).reduce((a,b)=>a+b,0)+' 枚</p>'+btn('自由出遊','missionDetail','gold','outing|outing')+btn('接新的委託','missionBoard','pill')+(book.mainDone.length===5?'<p>✦ 五個溫柔心願已完成！下一站到星願列車查看解鎖條件。</p>':'')+'<div class="missionStampRow">'+MISSION_NPCS.map(n=>'<span>'+safe(n.place)+' '+(book.stamps[n.id]||0)+'枚'+(book.mainDone.includes(n.id)?' · '+n.souvenir:'')+'</span>').join('')+'</div><h3>星願列車</h3>'+ (book.active.map(a=>'<p>'+safe(missionNpc(a.npc).name)+' ・ '+a.cats.map(c=>safe(c.name)).join('、')+'　<span data-mission-clock="'+a.dueAt+'">'+missionClock(a.dueAt)+'</span></p>').join('')||'<p>今天沒有正在旅行的星糰喵。</p>')+'<h3>旅途明信片</h3><div class="missionLetters">'+book.cards.slice().reverse().map(r=>btn('<img loading="lazy" src="'+(r.kind==='outing'?'./assets/images/outings/'+missionFreePhotoStage(r).file:missionArt[r.missionId])+'" alt=""><b>'+safe(missionTemporary(r.kind)?missionAdventure(r).place:missionNpc(r.missionId).title)+'</b><small>'+(r.read?'已讀':'✦ 新來信')+' · '+safe(r.cats.map(c=>c.name).join('、'))+'</small>','missionLetter','missionLetter',r.deliveryId)).join('')+'</div><p>印章兌換商品未開放；保留五封主線與最近 25 封日常與自由出遊明信片，可自行下載收藏。</p></div></section>'}
+async function missionLetter(id){const r=missionBook().cards.find(c=>c.deliveryId===id);if(!r)return;const n=missionNpc(r.missionId),a=missionTemporary(r.kind)?missionAdventure(r):null,s=globalThis.MewlumiPostcard.scenes[r.missionId];popup(title(a?a.place:n.title,a?a.time+' ・ '+(r.kind==='outing'?'自由出遊':n.name):n.name)+'<canvas id="missionPhoto" class="missionPhoto" width="960" height="720"></canvas><p id="missionPhotoStatus">正在整理旅途照片…</p><p class="letter">'+safe(a?a.letter:s.letter)+'</p><p>給牠的祝福：'+safe(r.blessing)+'</p><p>'+safe(r.kind==='outing'?'回家獎勵：親密度 +1（不計委託、印章）':r.kind==='daily'?'回港獎勵：親密度 +2、地區印章 ×1':'紀念品：'+n.souvenir)+'</p><div class="row">'+btn('下載照片','missionDownload','gold')+btn('複製圖片','missionCopy','pill')+btn('分享照片','missionSharePhoto','pill')+btn('關閉','close','pill')+'</div>','missionModal');const canvas=$('missionPhoto');try{await globalThis.MewlumiPostcard.draw(canvas,r,{sceneArt:a?await missionAdventureArt(r):missionArt[r.missionId],stageOverride:r.kind==='outing'?missionFreePhotoStage(r):null,lightingScene:r.kind==='outing'?missionFreePhotoStage(r).lightingScene:r.missionId,scaleFor:bodyScaleFor,lightingEnabled:true});if(canvas.isConnected){if(r.kind==='outing')missionAdventureStamp(canvas,r,a);canvas.dataset.ready='1';$('missionPhotoStatus').textContent='✦ '+safe(a?a.event:s.caption)}}catch(e){if(canvas.isConnected)$('missionPhotoStatus').textContent='照片暫時無法載入，稍後再試。';console.warn(e)}if(!r.read){const next={...st,missionBook:missionCopy(missionBook())};next.missionBook.cards.find(c=>c.deliveryId===id).read=true;if(missionCommit(next)&&page==='box')missionInbox(false)}}
 function missionDownload(){const c=$('missionPhoto');if(!c?.dataset.ready)return toast('照片正在準備中。');c.toBlob(blob=>{if(!blob)return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='Mewlumi-旅途明信片.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},'image/png')}
 function missionStartTimer(){if(missionTimer)return;missionTimer=setInterval(()=>{if(document.hidden)return;missionRefresh();document.querySelectorAll('[data-mission-clock]').forEach(el=>el.textContent='旅途中 '+missionClock(Number(el.dataset.missionClock)))},1000)}
 
@@ -3052,7 +3056,7 @@ const qiText=[
  ['先收集小小的心願。','五種纖維各有自己的顏色。安樂、探索、羈絆、意義與成長，都是值得守護的願望。'],
  ['挑一邊發射！','星梭從左右拱門出發。今天先練習一顆，不用玩完整局。選你比較有眼緣的那個拱門吧！'],
  ['畫出星願之風。','沿著金色提示，手指畫線把球帶去碰三顆粉紅色毛絮。慢慢來，這不是趕火車比賽。'],
- ['連鎖！太厲害了！','同色毛絮接著收集會觸發連鎖。正式遊戲還有蓄星槽和願星之力，可以放出更多星梭！'],
+ ['連鎖！太厲害了！','同色毛絮接著收集會觸發連鎖。正式遊戲還有蓄星槽和願星之力；點蓄星槽放一顆，按全放一次放出目前的存球！'],
  ['最後一球上車！','正式遊戲最後十秒星願列車進站。把最後一顆星梭帶到車廂，看看乘上倍率的星光。'],
  ['毛線裡藏著秘密！','平常收滿 100 束就能編織。每顆星球的毛色、配色與花紋都不同，記得到星球圖鑑翻翻。第一隻是我的小禮物，待會帶你去領！'],
  ['噓……牠醒了。','每一隻星糰喵都有自己的花色、尾星、個性和願望。牠們不是道具喔。'],
@@ -3195,7 +3199,7 @@ function beginFirstWish(){
  if(turning||st.born||st.pending||page!=='pin')return;
  const phrase=$('qiFirstWish')?.value.trim().slice(0,52)||'';
  closeModal(false);turning=true;queueFirstChildCompanion();cancelInputs();const mist=document.createElement('div');mist.className='wishMagic';mist.innerHTML='<span>✦　✧　✦</span><i></i>';document.body.append(mist);fx('glass_001',.52);fx('bookFlip1',.26);
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduce=effectsReduced();
  setTimeout(()=>{turning=false;queueFirstChildCompanion();weave(null,phrase);mist.classList.add('leaving');setTimeout(()=>mist.remove(),reduce?40:430)},reduce?20:620)
 }
 function planetTravel(index,arrive){
@@ -3205,7 +3209,7 @@ function planetTravel(index,arrive){
  layer.style.setProperty('--ridePlanet',green);
  layer.innerHTML='<div class="rideStars">'+Array.from({length:22},(_,i)=>'<i style="left:'+((i*37+7)%98)+'%;top:'+((i*23+9)%97)+'%;--shine:'+(i%3+1)+'px"></i>').join('')+'</div><div class="ridePlanet"></div><div class="rideTrack"></div><img class="rideTrain" alt="" src="./assets/images/port-train.webp"><div class="rideCaption">星願列車　✦　前往 '+safe(worlds[index][0])+'</div><div class="rideFog"></div>';
  document.body.append(layer);fx('bookFlip1',.42);
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduce=effectsReduced();
  setTimeout(()=>{layer.classList.add('arriving');fx('glass_001',.31)},reduce?20:1140);
  setTimeout(()=>{go('pin');layer.classList.add('leaving')},reduce?50:1840);
  setTimeout(()=>{turning=false;queueFirstChildCompanion();layer.remove();syncFrames();arrive?.()},reduce?110:2450)
@@ -4150,12 +4154,12 @@ function launch(s,side=s.side,echo=false,x,y,life=8){
 function start(s,side='left'){s.side=side;s.running=true;launch(s,side);}
 function rollGates(s){
  if(s.reserve&&!s.reserve.closed){
-  // Draw without replacement: three reserve lanes, two release lanes.
+  // Draw without replacement: three reserve lanes, two gold wish-energy lanes (no automatic launch).
   const lanes=Array.from({length:LANES},(_,i)=>i);
   for(let i=0;i<5;i++){const j=i+Math.floor(s.rand()*(LANES-i));[lanes[i],lanes[j]]=[lanes[j],lanes[i]]}
   s.reserve.lanes=Array(LANES).fill('normal');
   for(let i=0;i<3;i++)s.reserve.lanes[lanes[i]]='charge';
-  for(let i=3;i<5;i++)s.reserve.lanes[lanes[i]]='release';
+  for(let i=3;i<5;i++)s.reserve.lanes[lanes[i]]='boost';
   s.gates=s.reserve.lanes.map(x=>x==='normal'?1:3);return;
  }
  if(s.reserve)s.reserve.lanes=Array(LANES).fill('normal');
@@ -4165,14 +4169,17 @@ function attachReserve(s){
  s.reserve={count:0,lanes:[],closed:false,charges:0,releases:0,spawned:0,peak:0,retired:0,signal:null};
  rollGates(s)
 }
-function releaseReserve(s,reason='gate',index=-1){
- const r=s.reserve;if(!r||!r.count||s.train||s.finished)return false;
- const n=r.count;
- if(s.polish&&reason!=='queued'){
-  r.count=0;r.signal={kind:'prepare',count:n,before:n,at:s.time,index,reason};
-  (s.releaseQueue??=[]).push({n,at:s.time+.6,index,reason});return true
+function releaseReserve(s,all=false){
+ const r=s.reserve;
+ if(!r||!r.count||r.closed||!s.running||s.paused||s.train||s.finished||s.time>=44)return false;
+ const n=all?r.count:1,reason=all?'manual-all':'manual-one',before=r.count;
+ // Debit exactly once on the input event. Queued launch never spends twice.
+ r.count-=n;
+ if(s.polish){
+  r.signal={kind:'prepare',count:n,before,at:s.time,index:-1,reason};
+  (s.releaseQueue??=[]).push({n,at:s.time+.6,index:-1,reason});return true
  }
- r.count=0;return burstReserve(s,n,reason,index)
+ return burstReserve(s,n,reason,-1)
 }
 function burstReserve(s,n,reason,index){
  const r=s.reserve;
@@ -4193,8 +4200,8 @@ function burstReserve(s,n,reason,index){
 }
 function closeReserve(s){
  const r=s.reserve;if(!r||r.closed)return;
- r.closed=true;
- if(r.count)releaseReserve(s,'final');
+ r.closed=true;r.expired=r.count;r.count=0;
+ // Unused stock is not fired automatically; it expires with this round at train arrival.
  rollGates(s)
 }
 function reserveGate(s,index){
@@ -4205,11 +4212,8 @@ function reserveGate(s,index){
   if(n){r.charges++;r.peak=Math.max(r.peak,r.count)}
   r.signal={kind:'charge',count:n,before,at:s.time,index};
   event(s,n?'蓄星 +'+n:'蓄星已滿', (index+.5)*W/LANES,DRAIN-62,'#a8ffd1');
- }else if(type==='release'){
-  if(!releaseReserve(s,'gate',index)){
-   r.signal={kind:'empty',at:s.time,index,count:0,before:0};
-   event(s,'蓄能槽空', (index+.5)*W/LANES,DRAIN-62,'#ffe19c')
-  }
+ }else if(type==='boost'){
+  event(s,'願星加成 · 手動放球', (index+.5)*W/LANES,DRAIN-62,'#ffe19c');
  }
 }
 function select(s,side){s.side=side}
@@ -4412,6 +4416,7 @@ function update(s,dt){
  if(s.polish&&s.finalAt!=null&&simNow>=s.finalAt){s.finalAt=null;launch(s,s.finalSide)}
  if(s.reserve&&s.time>=44-1e-8&&s.time<TRAIN_AT)closeReserve(s);if(s.time>=TRAIN_AT)beginTrain(s);moveObstacles(s);
  if(s.time>=DURATION&&(!s.reserve||(!s.finalLaunch||s.finalAt==null&&!s.balls.some(b=>!b.echo)))){finish(s,s.landing);return}
+ if(s.gateVisuals?.length)s.gateVisuals=s.gateVisuals.filter(v=>simNow-v.at<.4);
  if(s.landing>=0)return;
  s.skillNotice=Math.max(0,s.skillNotice-dt);if(s.fever>0)s.fever=Math.max(0,s.fever-dt);s.fx=Math.max(0,s.fx-dt);for(const b of s.balls)if(b.echo)b.life-=dt;s.balls=s.balls.filter(b=>!b.echo||b.life>0);
  s.regen+=dt;if(s.regen>=1.45){s.regen-=1.45;s.energy=Math.min(5,s.energy+1)}
@@ -4486,6 +4491,9 @@ function update(s,dt){
    const gx=(b.gate+.5)*W/LANES;b.x+=(gx-b.x)*Math.min(1,dt*23);b.rail=null;b.vx=0;b.vy=Math.max(105,b.vy)
   }
   if(b.y>(s.train&&s.reserve&&!b.echo?TRAIN_CAPTURE:DRAIN)){
+   // A visual tail only: the ball is removed and scored exactly as before.
+   (s.gateVisuals??=[]).push({x:b.x,y:b.y,index:b.gate>=0?b.gate:clamp(Math.floor(b.x/(W/LANES)),0,LANES-1),train:s.train,echo:b.echo,at:simNow});
+   if(s.gateVisuals.length>24)s.gateVisuals.shift();
    s.balls=s.balls.filter(q=>q!==b);
    if(!b.echo){
     const ix=b.gate>=0?b.gate:clamp(Math.floor(b.x/(W/LANES)),0,LANES-1);
@@ -5125,7 +5133,7 @@ function companionThrowPose(drop,side,time){
 }
 // Scenery is cached on a second canvas. Coordinates, collisions and clock belong to Engine.
 function creekArt(){
- const fiber=new Image(),ground=new Image(),image=new Image(),bg=$('valley'),cv=$('current'),smallMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ const fiber=new Image(),ground=new Image(),image=new Image(),bg=$('valley'),cv=$('current'),smallMotion={get matches(){return effectsReduced()}};
  const cream='#fff0d2',gold='#ffda91',mist='#e5d9e7',palette=['#b7e2f9','#c1e5bc','#ffc6ca','#e0c9ff','#ffe1a4'];
  let feltCached=false,k=1,portX=32,ready=false,levelHeight=Engine.FIELD_H,upperHeight=Engine.FIELD_UPPER;
  const brush=(g,id,x,y,w,h,angle=0,alpha=1)=>{
@@ -5280,7 +5288,17 @@ function creekArt(){
   }
   glow(g,b.x,b.y,r*2,'#ffdc885e');
   if(b.dye!=null)glow(g,b.x,b.y,39,Engine.COLORS[b.dye]+'bb');
-  stampPart(g,'orb',b.x,b.y,r*2.36,Math.sin(b.age*4)*.35); 
+  if(b.echo){g.save();g.globalAlpha=.75;brush(g,'shell',b.x,b.y,r*2.2,r*2.2);g.restore();oval(g,b.x,b.y,r*.95,r*.95,null,'#e5f9edb9',1.15);brush(g,'shine',b.x-r*.35,b.y-r*.52,r*.72)}else stampPart(g,'orb',b.x,b.y,r*2.36,Math.sin(b.age*4)*.35); 
+ }
+ function gateFalls(g,s){
+  const now=s.time+(s.drainTime||0)+(s.visualTail||0);
+  for(const v of s.gateVisuals||[]){
+   const duration=smallMotion.matches?.18:.34,age=now-v.at;if(age<0||age>=duration)continue;
+   const u=sm(sat(age/duration)),x=mix(v.x,(v.index+.5)*35,u),y=mix(v.y,v.train?657:640,u),radius=(v.echo?13:19)*(1-.76*u);
+   g.save();g.globalAlpha=1-u*.9;
+   if(!smallMotion.matches){glow(g,x,y,21*(1-u)+6,'#ffd890a0');for(let i=0;i<4;i++)brush(g,'twinkle',x+Math.sin(i*2.4)*u*17,y-9-u*15+i*3,3*(1-u)+1,0,i,.6)}
+   if(v.echo){brush(g,'shell',x,y,radius*2.2,radius*2.2);oval(g,x,y,radius*.95,radius*.95,null,'#e5f9edb9',1)}else stampPart(g,'orb',x,y,radius*2.36,.3*u);g.restore()
+  }
  }
  function arrivals(g,s){
   const u=clamp((s.time-50)/.85,0,1),dx=(1-u)*(420+86);
@@ -5307,8 +5325,8 @@ function creekArt(){
     brush(g,'twinkle',x+4*Math.sin(t*2+i),605+6*Math.cos(t*2+i),8)
    }
    if(mint){g.beginPath();g.arc(x,628,5,0,Math.PI*2);g.fillStyle='#a3edce';g.fill()}
-   if(mint||type==='release'){
-    brush(g,mint?'ball':'twinkle',x,584,19,19);label(g,mint?'＋2':'↟',x,604,14,mint?'#a3edce':gold,'center',30)
+   if(mint||type==='boost'){
+    brush(g,mint?'ball':'twinkle',x,584,19,19);label(g,mint?'＋2':'＋3',x,604,14,mint?'#a3edce':gold,'center',30)
    }else label(g,'+1',x,583,14,'#dfc7af','center',29)
   });
   const f=s.gateFlash;if(f&&s.time-f.at<.65){const x=f.index*35+17.5,a=1-(s.time-f.at)/.65,c=f.kind==='charge'?'#8cffe1':f.kind==='release'?'#ffdc70':'#fff3cd';g.save();g.globalAlpha=a;glow(g,x,609,f.kind==='release'?57:39,c);for(let j=0;j<5;j++){const d=1-a;brush(g,'twinkle',x+Math.sin(j*2.4)*20*d,607-Math.cos(j*2.4)*25*d,8+8*a)}g.restore()}
@@ -5559,26 +5577,26 @@ function creekArt(){
   // Reuse a strip of the original wooden gate rather than inventing new art.
   const [u,v,w,h]=feltAtlas.slot2;g.drawImage(fiber,u,v,w,Math.min(18,h),0,0,420,7);
   const mint='#a3edce';
-  label(g,s.train?'蓄能槽已關閉':r.closed?'末段解放 · 槽已關閉':'星梭蓄能槽',104,18,17,r.closed?'#b7bca9':cream,'center',205);
-  label(g,r.closed?'— / 8':r.count+' / 8',377,18,17,r.count===8?gold:mint,'center',78);
+  label(g,s.train?'蓄能槽已關閉':r.closed?'末段收槽 · 槽已關閉':'星梭蓄能槽',98,18,17,r.closed?'#b7bca9':cream,'center',205);
+  label(g,r.closed?'— / 8':r.count+' / 8',265,18,17,r.count===8?gold:mint,'center',78);
   for(let i=0;i<8;i++){
-   const x=26+i*52.5;g.beginPath();g.roundRect(x-22,31,44,42,10);g.fillStyle='#3d4031';g.fill();g.strokeStyle='#ac997772';g.lineWidth=1.5;g.stroke();
+   const x=20+i*38;g.beginPath();g.roundRect(x-17,31,34,42,8);g.fillStyle='#3d4031';g.fill();g.strokeStyle='#ac997772';g.lineWidth=1.5;g.stroke();
    const flying=signal?.kind==='charge'&&age<.48&&i>=signal.before&&i<signal.before+signal.count&&!smallMotion.matches;
-   if(i<r.count&&!flying){glow(g,x,52,28,r.count===8?'#ffd5779f':'#86d3b780');stampPart(g,'orb',x,52,34)}
+   if(i<r.count&&!flying){glow(g,x,52,28,r.count===8?'#ffd5779f':'#86d3b780');stampPart(g,'orb',x,52,29)}
    else{g.beginPath();g.arc(x,52,13,0,Math.PI*2);g.setLineDash([2,4]);g.strokeStyle='#d8cf9b66';g.stroke();g.setLineDash([])}
   }
-  let hint=s.train?'最後一球 · ×1／×3／×5':r.closed?'剩餘時間繼續蒐集纖維':r.count===8?'滿囉！等金燈':signal?.kind==='prepare'?'星梭要出發囉！':signal?.kind==='release'&&age<2?'星梭解放 ×'+signal.count+'！':'綠燈存球　✦　金燈放球';
+  let hint=s.train?'最後一球 · ×1／×3／×5':r.closed?'剩餘時間繼續蒐集纖維':r.count===8?'滿囉！點一下放一顆':signal?.kind==='prepare'?'星梭要出發囉！':signal?.kind==='release'&&age<2?'星梭解放 ×'+signal.count+'！':'點槽放一顆　✦　剩 16 秒收槽';
   if(signal?.kind==='empty'&&age<1.4&&!r.closed)hint='蓄能槽空 · 繼續累積';
-  label(g,hint,210,83,12,r.count===8?gold:mint,'center',405);
+  label(g,hint,155,83,12,r.count===8?gold:mint,'center',305);
   }
   if(signal&&age>=0&&age<1.05){
    if(signal.kind==='charge'&&signal.count&&!smallMotion.matches){
-    for(let i=0;i<signal.count;i++){const p=sat((age-i*.065)/.36);if(p>=1)continue;const x=mix((signal.index+.5)*35,26+(signal.before+i)*52.5,sm(p)),yy=mix(604*upperHeight/690,y+52,sm(p));glow(g,x,yy,24,'#a5ffd68e');stampPart(g,'orb',x,yy,26)}
+    for(let i=0;i<signal.count;i++){const p=sat((age-i*.065)/.36);if(p>=1)continue;const x=mix((signal.index+.5)*35,20+(signal.before+i)*38,sm(p)),yy=mix(604*upperHeight/690,y+52,sm(p));glow(g,x,yy,24,'#a5ffd68e');stampPart(g,'orb',x,yy,26)}
    }
-   if(signal.kind==='prepare'&&!smallMotion.matches){for(let i=0;i<signal.count;i++){const p=sm(sat(age/.6)),sx=26+i*52.5,ex=i%2?377:43;const xx=mix(sx,ex,p),yy=mix(y+52,119*upperHeight/690,p);glow(g,xx,yy,18,'#ffe2a86a');brush(g,'twinkle',xx,yy,10)}}
+   if(signal.kind==='prepare'&&!smallMotion.matches){for(let i=0;i<signal.count;i++){const p=sm(sat(age/.6)),sx=20+i*38,ex=i%2?377:43;const xx=mix(sx,ex,p),yy=mix(y+52,119*upperHeight/690,p);glow(g,xx,yy,18,'#ffe2a86a');brush(g,'twinkle',xx,yy,10)}}
    if(signal.kind==='release'){
     const a=1-age/1.05;g.save();g.globalAlpha=a;glow(g,210,y+39,95,'#ffcf7b80');
-    if(!smallMotion.matches)for(let i=0;i<signal.count;i++){const sx=26+i*52.5,ex=i%2?377:43,p=sm(sat(age/.68));let xx=mix(sx,ex,p),yy=mix(y+52,119,p);brush(g,'twinkle',xx,yy,13,13,age*4)}
+    if(!smallMotion.matches)for(let i=0;i<signal.count;i++){const sx=20+i*38,ex=i%2?377:43,p=sm(sat(age/.68));let xx=mix(sx,ex,p),yy=mix(y+52,119,p);brush(g,'twinkle',xx,yy,13,13,age*4)}
     g.restore()
    }
   }
@@ -5645,7 +5663,7 @@ function creekArt(){
   if(scroll<636){
    if(s.planetIndex===0)felt.scene(g,motion);else planetMechanics(g,s,motion);
   feverGold(g,s,motion);
-  for(let i=0;i<16;i++)brush(g,'twinkle',18+(i*179)%382,59+(i*43)%460,3+i%5,0,0,.44+.33*Math.sin(i+motion*1.7));
+  if(!smallMotion.matches)for(let i=0;i<16;i++)brush(g,'twinkle',18+(i*179)%382,59+(i*43)%460,3+i%5,0,0,.44+.33*Math.sin(i+motion*1.7));
   const idle=!s.running&&!s.finished;
   const fade=s.intro?sm(sat((s.intro.p-.08)/.77)):(idle?0:1);
   const demo=[[88,224,2],[326,220,0],[308,328,4],[114,405,1],[295,460,3]];
@@ -5666,8 +5684,8 @@ function creekArt(){
    growingBubble(g,s,q)
   }
   g.globalAlpha=1;
-  if(s.train&&!b)arrivals(g,s);else gates(g,s,t);
-  felt.paintDrops(g,s,t);
+  if(s.train&&!b)arrivals(g,s);else gates(g,s,t);gateFalls(g,s);
+  if(!smallMotion.matches)felt.paintDrops(g,s,t);
   for(const a of s.arrows)road(g,a,false);
   if(drawing)road(g,drawing,true);
   for(const b of s.balls){if(b.rail)road(g,b.rail.path,false);marble(g,b)}
@@ -5757,13 +5775,13 @@ const creek=(()=>{
  const field=$('field'),scene=$('creek'),artwork=creekArt(),live=$('creekLive');
  let s,seed,party,selected,accumulator=0,gesture=null,view,ready=false,loading=false,blocked=false,lastDraw=-100;
  const active=()=>page==='pin'&&isStoryPlanet(st.world);
- const canPlay=()=>active()&&ready&&!blocked&&!turning&&$('cover').hidden&&!suspended&&!s?.birthTransition&&!['birth','newborn'].includes(s?.loom.winding?.mode);
+ const canPlay=()=>active()&&ready&&!blocked&&!turning&&$('cover').hidden&&!suspended&&!s?.birthTransition&&!s?.resultPending&&!['birth','newborn'].includes(s?.loom.winding?.mode);
  function cancel(){
   gesture=null
  }
  function inputs(){
   const w=s.loom.winding;
-  field.classList.toggle('substage',!!w);if(w)$('companionSkill').hidden=true;
+  field.classList.toggle('substage',!!w);if(w){$('reserveOne').hidden=true;$('reserveAll').hidden=true;}if(w)$('companionSkill').hidden=true;
   const was=field.classList.contains('winding');field.classList.toggle('winding',!!w);
   if(ready&&was!==!!w)resize();
   $('weaveDex').hidden=!w||['birth','newborn'].includes(w.mode);
@@ -5878,7 +5896,26 @@ const creek=(()=>{
   $('rest').style.top=s.loom.winding?'':center(32);
   $('threadBag').style.top=s.loom.winding?'':center(31);
   $('talent').style.top=s.loom.winding?'':center(663);
-  artwork.layout(view);artwork.paint(s,gameTime)
+  artwork.layout(view);artwork.paint(s,gameTime);syncReserveButtons()
+ }
+ function syncReserveButtons(){
+  const one=$('reserveOne'),all=$('reserveAll'),r=s?.reserve;
+  const visible=!!(r&&view&&!s.loom.winding&&!s.birthTransition&&!s.train&&!s.finished&&!r.closed);
+  one.hidden=all.hidden=!visible;if(!visible)return;
+  const can=!!(r.count&&s.running&&!s.intro&&s.time<44);
+  one.disabled=all.disabled=!can;
+  const center=100*(view.upperHeight+46)/view.levelHeight+'%';
+  one.style.top=all.style.top=center;
+  one.style.height=Math.max(44,92*view.scale)+'px';
+  all.style.height=Math.max(44,58*view.scale)+'px';
+  if(one.dataset.stock!==String(r.count)){
+   one.dataset.stock=String(r.count);one.setAttribute('aria-label','釋放一顆星梭，現有 '+r.count+' 顆');
+   all.setAttribute('aria-label','一次放出 '+r.count+' 顆星梭')
+  }
+ }
+ function activateReserve(all=false){
+  if(!canPlay()||!Engine.releaseReserve(s,all))return;
+  fx('glass_001',.42,1.12);live.textContent=all?'準備放出全部蓄星！':'準備放出一顆蓄星！';syncReserveButtons()
  }
  function syncSkillButton(){
   const el=$('companionSkill'),ready=!!(s&&s.running&&!s.train&&!s.finished&&s.skillEnergy>=Engine.SKILL_MAX&&!s.skillRequested&&!s.loom.winding&&!s.birthTransition&&view);
@@ -5966,6 +6003,7 @@ const creek=(()=>{
  $('threadBag').onclick=()=>{if(canPlay())basketView()};
  $('talent').onclick=()=>{if(canPlay()){if(s.running&&s.skillEnergy>=Engine.SKILL_MAX)activateSkill();else menu()}};
  $('companionSkill').onclick=activateSkill;
+ $('reserveOne').onclick=()=>activateReserve(false);$('reserveAll').onclick=()=>activateReserve(true);
  for(const id of ['west','east'])$(id).onclick=e=>{if(e.detail===0)shoot(id==='west'?'left':'right')};
  function key(e){
   if(!s||!canPlay()||e.repeat||turning||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -6000,7 +6038,7 @@ const creek=(()=>{
    '<div class="pauseSkill"><small>跟隨夥伴・願星之力</small><b>'+safe(selected.name)+'　·　'+Engine.SKILLS[s.companion]+'</b><p>'+Engine.SKILL_DESC[s.companion]+'</p></div>'+
    btn(playing?'繼續遊戲':'回到星球','creekPlay','primary')+
    '<div class="notes">'+btn(vol.mute?'開啟聲音':'靜音','sound')+btn('毛線籃','basket')+btn('設定・地圖','routeHub')+(!playing?btn('誕生秘密','qiBirthSecret')+btn('願星技能','qiSkills')+(!st.born&&st.world===firstPlanet?btn('領初願之子','qiFirstClaim'): ''):'')+'</div>'+
-   '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線帶星梭去找毛絮。</p><p>綠燈存球，金燈一次放出。願星之力滿了，點貓咪施放。</p><p>列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
+   '<details class="tips"><summary>怎麼玩？</summary><p>點拱門發球，畫線只引導有梭子核心的本體；空泡泡分身會自動收集毛絮，不計蓄星。</p><p>綠燈存球；點蓄星槽放一顆，按「全放」放出目前全部。剩 16 秒時收槽。金燈增加願星之力，點貓咪施放技能。</p><p>列車到了，記得自己發最後一球。</p></details>'+leaf(),'crease pauseBook');
   const sound=q('#modal [data-act="sound"]');
   sound.onclick=()=>{sound.textContent=vol.mute?'靜音':'開啟聲音'}
  }
@@ -6054,7 +6092,7 @@ const creek=(()=>{
     live.textContent=s.follower.name+'：'+s.skillCard.text+'！';
     voice('meow7',s.follower.o,true)
    }
-   if(s.gateFlash!==flash){const kind=s.gateFlash.kind;fx(kind==='release'||kind==='train'?'glass_001':'drop_002',.46,kind==='charge'?1.23:1);if(kind==='release'||kind==='train')buzz(22)}
+   if(s.gateFlash!==flash){const kind=s.gateFlash.kind;fx('glass_001',.44,kind==='charge'?1.23:kind==='train'?1.13:1.06);if(kind==='release'||kind==='train')buzz(22)}
    if(s.polish&&!s.finished)noticeReady()
   }
   if(!s.reserve)spinFrame(dt);
@@ -6063,11 +6101,15 @@ const creek=(()=>{
    if(!s.reserve&&(s.loom.board||s.loom.pending.length))return;
    if(depositTrain(s,st.shuttle)){
     s.unlockedNext=harvestPlanetProgress(st,s.planetIndex,s.receipt.total);
-    artwork.paint(s,gameTime);
-    const stored=!foreign&&persist();
-    fx('confirmation_002',.6);
-    live.textContent='本局收集 '+s.receipt.total+' 束';
-    if(stored&&st.shuttle.yarn.length&&startBirth())return;
+    s.resultStored=!foreign&&persist();s.resultPending=true;s.visualTail=0;
+    fx('confirmation_002',.6);live.textContent='本局收集 '+s.receipt.total+' 束';
+   }
+   if(s.resultPending){
+    s.visualTail=(s.visualTail||0)+dt;
+    const duration=effectsReduced()?.18:.34,now=s.time+(s.drainTime||0)+s.visualTail;
+    if(s.gateVisuals?.some(v=>now-v.at<duration)&&s.visualTail<.4)return;
+    s.resultPending=false;
+    if(s.resultStored&&st.shuttle.yarn.length&&startBirth())return;
     result();
    }
    return
@@ -6107,11 +6149,11 @@ const creek=(()=>{
     live.textContent='在球前方畫短線，引導星梭'
    }
   }else if(s.loom.winding){phaseFrame(dt);const still=s.loom.winding?.mode==='newborn'&&s.loom.winding.at>=14.8;if(t-lastDraw<(still?250:33))return}
-  else if(s.running||s.finished&&!s.receipt)step(dt);
+  else if(s.running||s.finished&&(!s.receipt||s.resultPending))step(dt);
   else if(t-lastDraw<50)return;
-  artwork.paint(s,gameTime,gesture?.line);syncSkillButton();lastDraw=t
+  artwork.paint(s,gameTime,gesture?.line);syncSkillButton();syncReserveButtons();lastDraw=t
  }
- return {visit,cancel,active,followerId:()=>s?.follower?.id,roundActive:()=>!!(s&&(s.running||s.intro||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill}
+ return {visit,cancel,active,followerId:()=>s?.follower?.id,roundActive:()=>!!(s&&(s.running||s.intro||s.resultPending||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill,activateReserve}
 })();
 
 
@@ -6140,7 +6182,7 @@ function updateFirstChildCompanion(){
  const actual3D=window.mewRoom?.roster?.some(x=>x.id===c?.id);
  const hide=!c||missionIsAway(c.id,st)||st.pendingBirth||page==='home'||fieldSelected||actual3D;
  const route=page+'|'+(page==='pin'?st.world:'')+'|'+(c?.id||'');
- const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?0:300;
+ const wait=effectsReduced()?0:300;
  if(firstChildResident!==resident){
   firstChildResident?.classList.remove('firstchild-arrival','firstchild-pending');
   firstChildResident=resident;
@@ -6192,7 +6234,7 @@ function updateFirstChildCompanion(){
   size=dimension+'px';left=Math.round(r.left+r.width*.08)+'px';top=Math.round(r.top+r.height*.75-dimension)+'px';
  }else if(page==='box'&&q('.missionPaper')){
   const r=q('.missionPaper').getBoundingClientRect(),dimension=40;size=dimension+'px';
-  left=Math.round(r.right-dimension-9)+'px';top=Math.round(Math.max(70,r.top-dimension-9))+'px'
+  if(matchMedia('(min-width:768px) and (orientation:landscape)').matches){const panel=$('panel').getBoundingClientRect();left=Math.round(r.left-dimension-37)+'px';top=Math.round(Math.min(panel.bottom-dimension-14,r.top+Math.min(320,(r.left-panel.left)*.60)-dimension))+'px'}else{left=Math.round(r.right-dimension-9)+'px';top=Math.round(Math.max(70,r.top-dimension-9))+'px'}
  }else{
   const r=$('panel').getBoundingClientRect(),dimension=40;
   left=Math.round(r.right-dimension-8)+'px';top=Math.round(r.bottom-dimension-9)+'px';size=dimension+'px';

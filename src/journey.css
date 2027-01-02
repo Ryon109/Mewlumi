@@ -103,3 +103,35 @@ input[type=hidden]{display:none!important}
 .railTicket>span:last-child{text-align:right;font-size:12px;overflow-wrap:anywhere;line-height:1.35}
 .railTicket.locked{opacity:1;background:#e7dfcd;color:#76645d}
 .railTicket.locked>span:last-child{color:#785a51}
+
+/* Wide-screen storybook. Keep portrait interactive scenes in their native aspect;
+   stretch neither the artwork nor its tap-anchors on landscape displays. */
+@media(min-width:768px) and (orientation:landscape){
+ body[data-page="box"] #panel:has(.missionInbox){
+  max-width:min(1250px,100%);width:100%;margin:0 auto;padding:clamp(58px,8vh,76px) clamp(18px,2vw,36px) 22px;
+  background:radial-gradient(ellipse at 40% 25%,#f5dfc4,#e7ccb4);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;
+ }
+ #panel .missionInbox{display:grid;grid-template-columns:clamp(210px,24vw,320px) minmax(0,1fr);gap:clamp(14px,2vw,30px);
+  align-items:start;max-width:1160px;min-height:0;width:100%;margin:0 auto;padding:0;background:none}
+ #panel .missionInbox::before{content:'';display:block;width:100%;aspect-ratio:9/16;max-height:calc(100dvh - 110px);background:url('../assets/images/starwish-mailbox.webp') center/contain no-repeat;filter:drop-shadow(0 5px 6px #5b3e4339);border-radius:16px}
+ #panel .missionInbox .missionPaper{width:100%;max-width:900px;padding:20px 18px 24px;box-sizing:border-box;margin:auto}
+ #panel .missionInbox .missionLetters{grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:12px;padding:10px;align-items:start}
+ #panel .missionInbox .missionLetter{min-width:0;max-width:245px;justify-self:center;width:100%;box-sizing:border-box}
+ #panel .missionInbox .missionLetter img{height:auto;width:100%;aspect-ratio:4/3;object-fit:contain;background:#e9d7b5}
+ body[data-page]:not([data-page="pin"]) #panel:not(:has(.portGarden,.missionInbox,.roomFrame)){max-width:980px;margin:auto}
+ body[data-page]:not([data-page="pin"]) #panel:has(.portGarden){display:flex;justify-content:center;align-items:center}
+ body[data-page]:not([data-page="pin"]) #panel:has(.portGarden) .portGarden{height:100%;width:auto;max-height:100%;aspect-ratio:9/16;max-width:100%}
+ #modal{width:min(680px,92vw);max-height:calc(100dvh - 48px);overflow-y:auto;box-sizing:border-box}
+ #modal.missionModal{width:min(620px,92vw);max-width:620px}
+ #modal.wide{width:min(900px,94vw);max-width:900px}
+}
+.effectsSetting{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin:8px auto;color:#654839;font-size:14px}
+.effectsSetting input{width:20px;height:20px;accent-color:#8ea16d}
+body.effectsOff :is(.portSky i,.portTapStar,.portTapBubble,.portButterfly,.fcPortal,.fcSpark){display:none!important}
+body.effectsOff :is(.portBackdrop,.portWater i,.portNature img,.fcCat,.fcOpen,.fcBlink,.fcWag,.fcSleep,.portCat.firstchild-arrival::before,.portCat.firstchild-arrival img,.planetRide *,#leafTurn,.wishMagic){animation:none!important;transition:none!important}
+body.effectsOff .fcOpen{opacity:1!important}
+body.effectsOff :is(.fcBlink,.fcWag,.fcSleep,.portCat.firstchild-arrival .portWag,.portCat.firstchild-arrival .portShut){opacity:0!important}
+
+#panel .missionInbox .missionLetter{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;text-align:center}
+#panel .missionInbox .missionLetter b,#panel .missionInbox .missionLetter small{width:100%;white-space:normal;word-break:normal;line-height:1.35;writing-mode:horizontal-tb}
+#panel .missionInbox .missionLetter img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;background:#efe0c3}

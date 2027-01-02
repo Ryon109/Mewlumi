@@ -75,7 +75,7 @@ function beginFirstWish(){
  if(turning||st.born||st.pending||page!=='pin')return;
  const phrase=$('qiFirstWish')?.value.trim().slice(0,52)||'';
  closeModal(false);turning=true;queueFirstChildCompanion();cancelInputs();const mist=document.createElement('div');mist.className='wishMagic';mist.innerHTML='<span>✦　✧　✦</span><i></i>';document.body.append(mist);fx('glass_001',.52);fx('bookFlip1',.26);
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduce=effectsReduced();
  setTimeout(()=>{turning=false;queueFirstChildCompanion();weave(null,phrase);mist.classList.add('leaving');setTimeout(()=>mist.remove(),reduce?40:430)},reduce?20:620)
 }
 function planetTravel(index,arrive){
@@ -85,7 +85,7 @@ function planetTravel(index,arrive){
  layer.style.setProperty('--ridePlanet',green);
  layer.innerHTML='<div class="rideStars">'+Array.from({length:22},(_,i)=>'<i style="left:'+((i*37+7)%98)+'%;top:'+((i*23+9)%97)+'%;--shine:'+(i%3+1)+'px"></i>').join('')+'</div><div class="ridePlanet"></div><div class="rideTrack"></div><img class="rideTrain" alt="" src="./assets/images/port-train.webp"><div class="rideCaption">星願列車　✦　前往 '+safe(worlds[index][0])+'</div><div class="rideFog"></div>';
  document.body.append(layer);fx('bookFlip1',.42);
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduce=effectsReduced();
  setTimeout(()=>{layer.classList.add('arriving');fx('glass_001',.31)},reduce?20:1140);
  setTimeout(()=>{go('pin');layer.classList.add('leaving')},reduce?50:1840);
  setTimeout(()=>{turning=false;queueFirstChildCompanion();layer.remove();syncFrames();arrive?.()},reduce?110:2450)

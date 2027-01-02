@@ -22,7 +22,7 @@ function updateFirstChildCompanion(){
  const actual3D=window.mewRoom?.roster?.some(x=>x.id===c?.id);
  const hide=!c||missionIsAway(c.id,st)||st.pendingBirth||page==='home'||fieldSelected||actual3D;
  const route=page+'|'+(page==='pin'?st.world:'')+'|'+(c?.id||'');
- const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?0:300;
+ const wait=effectsReduced()?0:300;
  if(firstChildResident!==resident){
   firstChildResident?.classList.remove('firstchild-arrival','firstchild-pending');
   firstChildResident=resident;
@@ -74,7 +74,7 @@ function updateFirstChildCompanion(){
   size=dimension+'px';left=Math.round(r.left+r.width*.08)+'px';top=Math.round(r.top+r.height*.75-dimension)+'px';
  }else if(page==='box'&&q('.missionPaper')){
   const r=q('.missionPaper').getBoundingClientRect(),dimension=40;size=dimension+'px';
-  left=Math.round(r.right-dimension-9)+'px';top=Math.round(Math.max(70,r.top-dimension-9))+'px'
+  if(matchMedia('(min-width:768px) and (orientation:landscape)').matches){const panel=$('panel').getBoundingClientRect();left=Math.round(r.left-dimension-37)+'px';top=Math.round(Math.min(panel.bottom-dimension-14,r.top+Math.min(320,(r.left-panel.left)*.60)-dimension))+'px'}else{left=Math.round(r.right-dimension-9)+'px';top=Math.round(Math.max(70,r.top-dimension-9))+'px'}
  }else{
   const r=$('panel').getBoundingClientRect(),dimension=40;
   left=Math.round(r.right-dimension-8)+'px';top=Math.round(r.bottom-dimension-9)+'px';size=dimension+'px';

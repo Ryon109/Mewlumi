@@ -76,12 +76,12 @@ function launch(s,side=s.side,echo=false,x,y,life=8){
 function start(s,side='left'){s.side=side;s.running=true;launch(s,side);}
 function rollGates(s){
  if(s.reserve&&!s.reserve.closed){
-  // Draw without replacement: three reserve lanes, two release lanes.
+  // Draw without replacement: three reserve lanes, two gold wish-energy lanes (no automatic launch).
   const lanes=Array.from({length:LANES},(_,i)=>i);
   for(let i=0;i<5;i++){const j=i+Math.floor(s.rand()*(LANES-i));[lanes[i],lanes[j]]=[lanes[j],lanes[i]]}
   s.reserve.lanes=Array(LANES).fill('normal');
   for(let i=0;i<3;i++)s.reserve.lanes[lanes[i]]='charge';
-  for(let i=3;i<5;i++)s.reserve.lanes[lanes[i]]='release';
+  for(let i=3;i<5;i++)s.reserve.lanes[lanes[i]]='boost';
   s.gates=s.reserve.lanes.map(x=>x==='normal'?1:3);return;
  }
  if(s.reserve)s.reserve.lanes=Array(LANES).fill('normal');
@@ -91,14 +91,17 @@ function attachReserve(s){
  s.reserve={count:0,lanes:[],closed:false,charges:0,releases:0,spawned:0,peak:0,retired:0,signal:null};
  rollGates(s)
 }
-function releaseReserve(s,reason='gate',index=-1){
- const r=s.reserve;if(!r||!r.count||s.train||s.finished)return false;
- const n=r.count;
- if(s.polish&&reason!=='queued'){
-  r.count=0;r.signal={kind:'prepare',count:n,before:n,at:s.time,index,reason};
-  (s.releaseQueue??=[]).push({n,at:s.time+.6,index,reason});return true
+function releaseReserve(s,all=false){
+ const r=s.reserve;
+ if(!r||!r.count||r.closed||!s.running||s.paused||s.train||s.finished||s.time>=44)return false;
+ const n=all?r.count:1,reason=all?'manual-all':'manual-one',before=r.count;
+ // Debit exactly once on the input event. Queued launch never spends twice.
+ r.count-=n;
+ if(s.polish){
+  r.signal={kind:'prepare',count:n,before,at:s.time,index:-1,reason};
+  (s.releaseQueue??=[]).push({n,at:s.time+.6,index:-1,reason});return true
  }
- r.count=0;return burstReserve(s,n,reason,index)
+ return burstReserve(s,n,reason,-1)
 }
 function burstReserve(s,n,reason,index){
  const r=s.reserve;
@@ -119,8 +122,8 @@ function burstReserve(s,n,reason,index){
 }
 function closeReserve(s){
  const r=s.reserve;if(!r||r.closed)return;
- r.closed=true;
- if(r.count)releaseReserve(s,'final');
+ r.closed=true;r.expired=r.count;r.count=0;
+ // Unused stock is not fired automatically; it expires with this round at train arrival.
  rollGates(s)
 }
 function reserveGate(s,index){
@@ -131,11 +134,8 @@ function reserveGate(s,index){
   if(n){r.charges++;r.peak=Math.max(r.peak,r.count)}
   r.signal={kind:'charge',count:n,before,at:s.time,index};
   event(s,n?'蓄星 +'+n:'蓄星已滿', (index+.5)*W/LANES,DRAIN-62,'#a8ffd1');
- }else if(type==='release'){
-  if(!releaseReserve(s,'gate',index)){
-   r.signal={kind:'empty',at:s.time,index,count:0,before:0};
-   event(s,'蓄能槽空', (index+.5)*W/LANES,DRAIN-62,'#ffe19c')
-  }
+ }else if(type==='boost'){
+  event(s,'願星加成 · 手動放球', (index+.5)*W/LANES,DRAIN-62,'#ffe19c');
  }
 }
 function select(s,side){s.side=side}
@@ -338,6 +338,7 @@ function update(s,dt){
  if(s.polish&&s.finalAt!=null&&simNow>=s.finalAt){s.finalAt=null;launch(s,s.finalSide)}
  if(s.reserve&&s.time>=44-1e-8&&s.time<TRAIN_AT)closeReserve(s);if(s.time>=TRAIN_AT)beginTrain(s);moveObstacles(s);
  if(s.time>=DURATION&&(!s.reserve||(!s.finalLaunch||s.finalAt==null&&!s.balls.some(b=>!b.echo)))){finish(s,s.landing);return}
+ if(s.gateVisuals?.length)s.gateVisuals=s.gateVisuals.filter(v=>simNow-v.at<.4);
  if(s.landing>=0)return;
  s.skillNotice=Math.max(0,s.skillNotice-dt);if(s.fever>0)s.fever=Math.max(0,s.fever-dt);s.fx=Math.max(0,s.fx-dt);for(const b of s.balls)if(b.echo)b.life-=dt;s.balls=s.balls.filter(b=>!b.echo||b.life>0);
  s.regen+=dt;if(s.regen>=1.45){s.regen-=1.45;s.energy=Math.min(5,s.energy+1)}
@@ -412,6 +413,9 @@ function update(s,dt){
    const gx=(b.gate+.5)*W/LANES;b.x+=(gx-b.x)*Math.min(1,dt*23);b.rail=null;b.vx=0;b.vy=Math.max(105,b.vy)
   }
   if(b.y>(s.train&&s.reserve&&!b.echo?TRAIN_CAPTURE:DRAIN)){
+   // A visual tail only: the ball is removed and scored exactly as before.
+   (s.gateVisuals??=[]).push({x:b.x,y:b.y,index:b.gate>=0?b.gate:clamp(Math.floor(b.x/(W/LANES)),0,LANES-1),train:s.train,echo:b.echo,at:simNow});
+   if(s.gateVisuals.length>24)s.gateVisuals.shift();
    s.balls=s.balls.filter(q=>q!==b);
    if(!b.echo){
     const ix=b.gate>=0?b.gate:clamp(Math.floor(b.x/(W/LANES)),0,LANES-1);

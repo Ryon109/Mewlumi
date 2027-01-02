@@ -135,3 +135,9 @@ body,body :is(button,h1,h2,h3,small,p,b,span,input,select,textarea){font-family:
 #field #companionSkill:focus-visible{outline:2px solid #ffe2a2;outline-offset:2px}
 #field.substage #companionSkill{display:none}
 .firstWish #modal.crease .planet-unlock{background:#f7ddb3;border:1px dashed #af8355;border-radius:12px;color:#654532;padding:8px}
+#field #reserveOne{left:0;width:76%;z-index:5;border-radius:10px;cursor:pointer;touch-action:manipulation}
+#field #reserveOne:not(:disabled):active{background:#fff0b12b;box-shadow:inset 0 0 8px #ffe1a7}
+#field #reserveAll{left:77%;width:21%;z-index:6;min-height:44px;background:linear-gradient(#f3d48f,#bd9055);border:1px solid #f8e6ba;border-radius:12px 8px 13px 9px;color:#51382f;box-shadow:0 3px #806140;font-size:clamp(13px,4vw,17px);font-weight:bold;cursor:pointer;touch-action:manipulation}
+#field #reserveAll:disabled{opacity:.50;pointer-events:none}
+#field #reserveAll:not(:disabled):active{background:#fff0b1;box-shadow:0 0 10px #ffe2a6}
+#field :is(#reserveOne,#reserveAll)[hidden]{display:none!important}
