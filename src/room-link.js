@@ -3,7 +3,7 @@ let lastPet=-1e4,roomAssets=null;
 function loadRoomAssets(){
  if(roomAssets)return roomAssets;
  roomAssets=Promise.all([
-  fetch('./src/room.html?v=079perf1').then(r=>{if(!r.ok)throw Error('room HTML');return r.text()}),
+  fetch('./src/room.html?v=080weave1').then(r=>{if(!r.ok)throw Error('room HTML');return r.text()}),
   fetch('./assets/models/cat.glb').then(r=>{if(!r.ok)throw Error('room model');return r.arrayBuffer()})
  ]).catch(e=>{roomAssets=null;throw e});
  return roomAssets
@@ -18,15 +18,19 @@ function partyView(){
  '<div class="grid miniParty">'+catButtons(st.home,'profile')+'</div><div class="row">'+jump('去星願港','port','gold')+btn('回小屋','close','pill')+'</div>','wide')
 }
 async function home(){
- if(!st.home.length){
+ // The protected first child visits the room magically without changing residence or rewards.
+ const visitor=st.port.find(c=>isFirstChild(c)&&!missionIsAway(c.id,st)&&!st.home.some(x=>x.id===c.id));
+ if(!st.home.length&&!visitor){
   $('panel').innerHTML=title('星願小屋　0 / 3')+'<div class="empty">'+portrait(base,198)+'<h3>誰會是第一位室友？</h3>'+(st.port.length?jump('去星願港挑一隻','port','gold'):firstCompanionLink())+'</div>';return
  }
- const roster=[...st.home.filter(isFirstChild).slice(0,1),...st.home.filter(c=>!isFirstChild(c)).slice(0,3)].map(c=>({...c,o:{...c.o,dot:0},bodySize:bodyScaleFor(c.o)}));
- window.mewRoom={roster,fx,voice,purr,playSound,vol,gains,audio:ac,start(){audioStart();return ac},sync(){setLevels();persist()},party:partyView,settings:routeHub,guide:qiRoomGuide,
+ const available=[...st.home.filter(c=>!missionIsAway(c.id,st)),...(visitor?[visitor]:[])];
+ if(!available.length){$('panel').innerHTML=title('星願小屋','小旅人正在自由出遊，原本的床位仍為牠保留。')+'<div class="empty">'+catButtons(st.home,'profile')+jump('查看旅途','box','gold')+jump('去星願港','port','pill')+'</div>';return}
+ const roster=[...available.filter(isFirstChild).slice(0,1),...available.filter(c=>!isFirstChild(c)).slice(0,3)].map(c=>({...c,o:{...c.o,dot:0},bodySize:bodyScaleFor(c.o)}));
+ window.mewRoom={roster,fx,voice,purr,playSound,vol,gains,audio:ac,start(){audioStart();return ac},sync(){setLevels();persist()},party:partyView,settings:routeHub,guide:qiRoomGuide,wardrobe:wardrobeRoom,wear:Object.fromEntries(roster.map(c=>[c.id,weaveAppearance(st,c.id)])),
  pet(id){
   let c=findCat(id),now=performance.now();
-  if(page!=='home'||!c||now-lastPet<1600)return;
-  lastPet=now;c.bond=Math.min(100,c.bond+1);st.fluff=Math.min(99,st.fluff+1);save();toast(c.name+'　星塵毛 +1',950)
+  if(page!=='home'||!c||!st.home.some(z=>z.id===id)||missionIsAway(id,st)||now-lastPet<1600)return;
+  lastPet=now;const color=weaveColorFor(c.o),draft={...st,home:st.home.map(z=>z.id===id?{...z,bond:Math.min(100,z.bond+1)}:z),fluff:Math.min(99,st.fluff+1),weaving:weaveShed(st,[c],1)};if(commitSave(draft)){st=draft;hud();toast(c.name+'　'+WEAVE_COLORS[color].name+'毛絮 +1',950)}
  }};
  const visit=window.mewRoom;
  $('panel').innerHTML=title('星願小屋','正在準備小屋…')+jump('回彈珠檯','pin','pill');
@@ -108,7 +112,7 @@ function clearPortPreview(){
 async function mountPortCatPreview(c){
  clearPortPreview();
  const stage=$('portPreviewStage'),turn=$('portPreviewTurn');if(!stage||!turn)return;
- const visit={newborn:c.id,preview:true,roster:[{...c,o:{...c.o,dot:0},whiskGene:c.o.whiskLength,earGene:c.o.earSize,bodySize:bodyScaleFor(c.o)}],
+ const visit={newborn:c.id,preview:true,wear:{[c.id]:weaveAppearance(st,c.id)},roster:[{...c,o:{...c.o,dot:0},whiskGene:c.o.whiskLength,earGene:c.o.earSize,bodySize:bodyScaleFor(c.o)}],
   fx,voice,purr,playSound,vol,gains,audio:ac,start(){audioStart();return ac},sync(){setLevels()},party(){},pet(){}};
  const token={visit,stage};portPreview=token;window.mewRoom=visit;
  const current=()=>portPreview===token&&stage.isConnected;

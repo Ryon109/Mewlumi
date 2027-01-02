@@ -536,6 +536,7 @@ const scenes=Object.freeze({
   milu:{name:'麵包師米露',title:'重新亮起的烤爐',crop:[523,126,201,208],colors:['#9b593c','#e9b077','#684133'],caption:'烤爐又暖起來了，還有一個小小的麵包監工。',letter:'今天烤了第一盤麵包。牠盯著烤爐不肯走，好像知道我終於肯重新開始了。',stamp:'♨',place:'暖暖麵包坊'},
   mori:{name:'木匠森爺爺',title:'窗邊的空椅子',crop:[104,692,207,177],colors:['#754f3b','#c99e7a','#493730'],caption:'窗邊的椅子不再空著了。',letter:'今天有小傢伙把木屑弄得到處都是。真奇怪，屋子亂了，心裡倒是沒有那麼空了。',stamp:'❋',place:'森爺爺的木屋'},
   lulu:{name:'小旅人露露',title:'山丘另一邊',crop:[512,632,203,224],colors:['#78805e','#c7bc92','#525b47'],caption:'我們一起看見了山丘另一邊的日出！',letter:'本來走到山腳就想回家，結果牠一直往前看。我們終於一起看見了那片金黃色的天空！',stamp:'✳',place:'日出山丘'},
+  outing:{name:'自由小旅人',title:'自由出遊',colors:['#879e89','#edcf9d','#586957'],caption:'一封從秘密小徑寄來的旅途信。',letter:'在新的風景裡發現了一點點幸福。',stamp:'✦',place:'初願星'},
   noah:{name:'燈塔守護者諾亞',title:'為誰點亮的燈',crop:[92,1270,190,195],colors:['#736a58','#b19d7c','#353b52'],caption:'今晚燈塔又亮了，回家的人不再迷路。',letter:'牠們安靜地守在燈塔旁，陪我看著遠遠的船。我第一次覺得，點亮一盞燈也能是一件很幸福的事。',stamp:'✦',place:'晚星燈塔'}
 });
 function hash(v){let h=2166136261;for(const c of String(v))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
@@ -559,7 +560,8 @@ const stages={
  milu:{x:.694,y:.841,span:.47,depth:.09},
  mori:{x:.694,y:.845,span:.39,depth:.088},
  lulu:{x:.677,y:.819,span:.49,depth:.11},
- noah:{x:.690,y:.845,span:.49,depth:.10}
+ noah:{x:.690,y:.845,span:.49,depth:.10},
+ outing:{x:.694,y:.845,span:.48,depth:.10}
 };
 function positions(id,n){
  const s=stages[id],x=s.x,y=s.y,d=s.span,z=s.depth;
@@ -570,7 +572,7 @@ function positions(id,n){
  return [{x:x-d*.32,y:y-z,width:103},{x,y:y-z*1.06,width:101},{x:x+d*.32,y:y-z*.9,width:106},{x:x-d*.19,y,width:121},{x:x+d*.20,y:y+z*.06,width:121}];
 }
 function grain(g,W,H,seed){let n=seed||1;for(let i=0;i<16000;i++){n=(Math.imul(n,1664525)+1013904223)>>>0;let x=n%W;n=(Math.imul(n,1664525)+1013904223)>>>0;let y=n%H;g.fillStyle=i%2?'#fff6df06':'#4d2e2806';g.fillRect(x,y,1,1)}}
-async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',spriteRenderer=root.MewlumiPhotoSprite,scaleFor=()=>1,lightingEnabled=true}={}){
+async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',spriteRenderer=root.MewlumiPhotoSprite,scaleFor=()=>1,lightingEnabled=true,lightingScene=receipt.missionId}={}){
  if(!receipt?.cats?.length||receipt.cats.length>5||!scenes[receipt.missionId]||!spriteRenderer||!root.MewlumiPhotoLight)throw new Error('Invalid postcard renderer input');
  const W=960,H=720;canvas.width=W;canvas.height=H;const g=canvas.getContext('2d');
  const image=await img(sceneArt||assetRoot+assets[receipt.missionId]);cover(g,image,0,0,W,H);
@@ -586,7 +588,7 @@ async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',sprite
    jitterX=((seed>>>4)%9)-4,jitterY=((seed>>>8)%7)-3,x=p.x*W+jitterX,y=p.y*H+jitterY;
   // Local surface color is captured before ANY cats are composited.
   const surface=root.MewlumiPhotoLight.sampleSurface(g,x,y,w),
-   lighting={...root.MewlumiPhotoLight.forScene(receipt.missionId,surface,lightingEnabled),texture};
+   lighting={...root.MewlumiPhotoLight.forScene(lightingScene,surface,lightingEnabled),texture};
   const f=spriteRenderer.render(cat,pose,seed,{flip,lighting}),ht=w*f.canvas.height/f.canvas.width;
   entries.push({cat,p,pose,seed,f,w,ht,x,y,lighting});
  }
@@ -2166,6 +2168,88 @@ function renderBoard(dt){
 }
 
 
+// weaving-state.js
+// Colored wardrobe fur is a separate material ledger, never the five birth fibers
+// or the original legacy fluff used for pinball balls.
+const WEAVE_COLORS=Object.freeze([
+ {name:'奶霜白',hex:'#f3dfbc',dark:'#d5b991'},
+ {name:'焦糖金',hex:'#d5a054',dark:'#a87539'},
+ {name:'莓花粉',hex:'#e6a0b2',dark:'#b56e89'},
+ {name:'薄荷綠',hex:'#91bbaa',dark:'#5c9586'},
+ {name:'暮星藍',hex:'#9a9bbd',dark:'#6c6f99'},
+ {name:'可可棕',hex:'#86695c',dark:'#60473e'}
+]);
+const WEAVE_RECIPES=Object.freeze([
+ {id:'bow',name:'小小蝴蝶結',cost:3,kind:1,desc:'胸前一抹毛氈蝴蝶結'},
+ {id:'collar',name:'星願領圈',cost:4,kind:2,desc:'帶有縫線的小領圈'},
+ {id:'scarf',name:'暖呼呼圍巾',cost:6,kind:3,desc:'冬夜裡溫柔的圍巾'},
+ {id:'charm',name:'旅人星星墜',cost:5,kind:4,desc:'把細小的心願掛在身上'}
+]);
+const weaveRecipe=id=>WEAVE_RECIPES.find(r=>r.id===id);
+function emptyWeaving(){return {v:1,fur:WEAVE_COLORS.map(()=>0),items:[],equipped:{},seq:0,shedSeq:0}}
+function parseWeaving(raw,ids){
+ const base=emptyWeaving(),catIds=new Set(ids);
+ if(!raw||raw.v!==1)return base;
+ const bound=(v,max)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
+ base.fur=WEAVE_COLORS.map((_,i)=>bound(raw.fur?.[i],99));
+ base.seq=bound(raw.seq,1e9);base.shedSeq=bound(raw.shedSeq,1e9);
+ const itemIds=new Set(),styles=new Set();
+ if(Array.isArray(raw.items))for(const item of raw.items.slice(0,96)){
+  if(!item||typeof item.id!=='string'||!/^w-[a-z0-9]{1,20}$/.test(item.id)||itemIds.has(item.id)||!weaveRecipe(item.recipe)||!Number.isInteger(item.color)||!WEAVE_COLORS[item.color])continue;
+  const style=item.recipe+':'+item.color;if(styles.has(style))continue;
+  itemIds.add(item.id);styles.add(style);base.items.push({id:item.id,recipe:item.recipe,color:item.color})
+ }
+ const used=new Set();
+ if(raw.equipped&&typeof raw.equipped==='object')for(const id of catIds){
+  const item=raw.equipped[id];if(itemIds.has(item)&&!used.has(item)){base.equipped[id]=item;used.add(item)}
+ }
+ return base
+}
+function weaveColorFor(o={}){
+ if(!o.tint)return [0,1,4,1,5,5,4,1,5][o.coat]??0;
+ const h=String(o.fleece||'').match(/^#([a-f0-9]{6})$/i);if(!h)return 0;
+ const rgb=[0,2,4].map(i=>parseInt(h[1].slice(i,i+2),16)),max=Math.max(...rgb),min=Math.min(...rgb);
+ if(max<137)return 5;
+ const [r,g,b]=rgb;
+ if(max-min<25)return max>205?0:4;
+ if(r>g+8&&r>b+14&&g>b+12)return max>219&&g>203?0:1;
+ if(r>g+12&&b>g-10)return 2;
+ if(g>r+6&&g>b-8)return 3;
+ if(b>r+4||b>g+6)return 4;
+ return max>202?0:5
+}
+function weavingFor(value){return parseWeaving(value.weaving,[...value.home,...value.port].map(c=>c.id))}
+function weaveShed(value,cats,amount){
+ const w=weavingFor(value);if(!cats?.length||!Number.isFinite(amount)||amount<1)return w;
+ // A bounded loop even after a very long offline session.
+ for(let i=0;i<Math.min(48,Math.floor(amount));i++){
+  const c=cats[w.shedSeq%cats.length],color=weaveColorFor(c.o);
+  w.shedSeq=(w.shedSeq+1)%1e9;w.fur[color]=Math.min(99,w.fur[color]+1)
+ }
+ return w
+}
+function weaveCraft(value,recipe,color){
+ const w=weavingFor(value),r=weaveRecipe(recipe);
+ if(!r||!Number.isInteger(color)||!WEAVE_COLORS[color]||w.fur[color]<r.cost||w.items.some(i=>i.recipe===recipe&&i.color===color))return null;
+ const ids=new Set(w.items.map(i=>i.id));
+ do{w.seq=(w.seq+1)%1e9}while(ids.has('w-'+w.seq.toString(36)));
+ w.fur[color]-=r.cost;w.items.push({id:'w-'+w.seq.toString(36),recipe,color});return w
+}
+function weaveEquip(value,catId,itemId){
+ const w=weavingFor(value);
+ if(!value.home.some(c=>c.id===catId))return null;
+ if(!itemId){delete w.equipped[catId];return w}
+ if(!w.items.some(i=>i.id===itemId))return null;
+ // A woven object can only be worn by one cat. Moving it never consumes fur.
+ for(const id of Object.keys(w.equipped))if(w.equipped[id]===itemId)delete w.equipped[id];
+ w.equipped[catId]=itemId;return w
+}
+function weaveAppearance(value,id){
+ const w=value.weaving,item=w?.items?.find(i=>i.id===w.equipped?.[id]),r=weaveRecipe(item?.recipe),c=WEAVE_COLORS[item?.color];
+ return r&&c?{kind:r.kind,hex:c.hex,name:r.name}:null
+}
+
+
 // store.js
 const TEST_BUILD=typeof MewlumiPlaytest!=='undefined'&&MewlumiPlaytest===true;
 const SAVE=TEST_BUILD?'mewlumi.pinball.test-stock.01':'mewlumi.pinball.01',personal=['融化懶鬼','彈跳過動兒','社牛貼貼怪','害羞縮縮球','傲嬌巡邏長','好奇寶寶'],nick=['月餅','奶霜','栗子','年糕','松露','雪球','波波','小滿','豆花','芝麻','柚子','雲朵','小麥','糖糖','蹦米','棉花','啵啵','星砂','焦糖','金桔','麻糬','米香','糯糯','拿鐵','可可','小福','麻花','寶寶','蜜柑','茶茶','琥珀','芋泥'];
@@ -2179,37 +2263,47 @@ const MISSION_NPCS=Object.freeze([
  {id:'lulu',name:'小旅人露露',place:'日出山丘',title:'山丘另一邊',wish:[1,4],count:1,duration:60,souvenir:'小指南針',plan:'旅行小圍巾',request:'山丘那邊的太陽聽說很漂亮，但我不太敢自己去。可以找個夥伴陪我嗎？',daily:'今天的風剛剛好，來一起看看新的風景吧！'},
  {id:'noah',name:'燈塔守護者諾亞',place:'晚星燈塔',title:'為誰點亮的燈',wish:[3,4],count:2,duration:120,souvenir:'永不熄滅的小燈',plan:'星星小夜燈',request:'如果有兩位小星糰喵願意陪我守夜，就不怕海面上沒有光了。',daily:'海邊的星星好多，和我一起把它們記在明信片上吧。'}
 ]);
-const missionNpc=id=>MISSION_NPCS.find(n=>n.id===id);
+const OUTING_PLACE=Object.freeze({id:'outing',name:'自由小旅人',place:'初願星・秘密小徑',title:'自由出遊',wish:[0,1,2,3,4],count:1,duration:90,request:'把今天留給小小的冒險吧！踏上列車，看看會遇見什麼。'});
+const missionNpc=id=>id==='outing'?OUTING_PLACE:MISSION_NPCS.find(n=>n.id===id);
+const missionKinds=['main','daily','outing'],missionTemporary=kind=>kind==='daily'||kind==='outing';
+const missionCandidates=(value,kind)=>kind==='outing'?[...value.port,...value.home]:value.port;
+const missionOutingToday=(book,id,now=Date.now())=>!!book.outings?.[missionDay(now)]?.includes(id);
+
 const missionWishes=['安樂','探索','羈絆','意義','成長'];
 const missionCopy=x=>JSON.parse(JSON.stringify(x));
 function missionDay(t=Date.now()){const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function emptyMissionBook(){return {v:1,seq:0,mainDone:[],active:[],cards:[],stamps:{},plans:[],daily:{}}}
+function emptyMissionBook(){return {v:1,seq:0,mainDone:[],active:[],cards:[],stamps:{},plans:[],daily:{},outings:{}}}
 function parseMissionBook(raw,port,home){
  if(raw==null)return emptyMissionBook();
  if(raw.v!==1||!Array.isArray(raw.mainDone)||!Array.isArray(raw.active)||!Array.isArray(raw.cards)||raw.active.length>3||raw.cards.length>40)throw Error('missions');
- const known=id=>!!missionNpc(id),unique=list=>[...new Set(list.filter(known))],book=emptyMissionBook();
+ const known=id=>MISSION_NPCS.some(n=>n.id===id),unique=list=>[...new Set(list.filter(known))],book=emptyMissionBook();
  book.seq=bounded(raw.seq,1e9);book.mainDone=unique(raw.mainDone);book.plans=unique(Array.isArray(raw.plans)?raw.plans:[]);
  for(const n of MISSION_NPCS){const s=bounded(raw.stamps?.[n.id],999);if(s)book.stamps[n.id]=s}
  if(raw.daily&&typeof raw.daily==='object')for(const [d,ids] of Object.entries(raw.daily).filter(([d,ids])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Array.isArray(ids)).sort().slice(-14))book.daily[d]=unique(ids);
+ if(raw.outings&&typeof raw.outings==='object')for(const [d,ids] of Object.entries(raw.outings).filter(([d,ids])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Array.isArray(ids)).sort().slice(-14))book.outings[d]=[...new Set(ids.filter(id=>typeof id==='string'&&/^\w[\w-]{0,26}$/.test(id)))].slice(-100);
  const ids=new Set(),busy=new Set(),portIds=new Set(port.map(c=>c.id)),homeIds=new Set(home.map(c=>c.id));
  for(const a of raw.active){
-  if(!a||!/^m-[\w-]{1,90}$/.test(a.id)||ids.has(a.id)||!known(a.npc)||!['main','daily'].includes(a.kind)||!Array.isArray(a.cats)||a.cats.length<1||a.cats.length>2||!Number.isFinite(a.sentAt)||!Number.isFinite(a.dueAt)||a.dueAt<a.sentAt)throw Error('mission active');
+  if(!a||!/^m-[\w-]{1,90}$/.test(a.id)||ids.has(a.id)||(!known(a.npc)&&a.npc!=='outing')||!missionKinds.includes(a.kind)||(a.kind==='outing')!==(a.npc==='outing')||!Array.isArray(a.cats)||a.cats.length<1||a.cats.length>2||!Number.isFinite(a.sentAt)||!Number.isFinite(a.dueAt)||a.dueAt<a.sentAt)throw Error('mission active');
   const cats=a.cats.map(parseCat),def=missionNpc(a.npc);if(cats.length!==(a.kind==='main'?def.count:1))throw Error('mission cat count');
-  for(const c of cats){if(busy.has(c.id)||homeIds.has(c.id)||(a.kind==='daily'?!portIds.has(c.id):portIds.has(c.id)))throw Error('mission cat identity');busy.add(c.id)}
+  for(const c of cats){const inPort=portIds.has(c.id),inHome=homeIds.has(c.id);
+   if(busy.has(c.id)||(a.kind==='outing'?(!inPort&&!inHome):inHome||(a.kind==='daily'?!inPort:inPort))||a.kind==='main'&&isFirstChild(c))throw Error('mission cat identity');busy.add(c.id)}
   if(a.kind==='main'&&book.mainDone.includes(a.npc))throw Error('mission already complete');
-  ids.add(a.id);book.active.push({id:a.id,npc:a.npc,kind:a.kind,cats,sentAt:Math.floor(a.sentAt),dueAt:Math.floor(a.dueAt),day:/^\d{4}-\d{2}-\d{2}$/.test(a.day||'')?a.day:missionDay(a.sentAt),blessing:String(a.blessing||'').slice(0,64)});
+  ids.add(a.id);const day=/^\d{4}-\d{2}-\d{2}$/.test(a.day||'')?a.day:missionDay(a.sentAt);
+  if(a.kind==='outing')book.outings[day]=[...new Set([...(book.outings[day]||[]),cats[0].id])];
+  book.active.push({id:a.id,npc:a.npc,kind:a.kind,cats,sentAt:Math.floor(a.sentAt),dueAt:Math.floor(a.dueAt),day,blessing:String(a.blessing||'').slice(0,64)});
  }
  for(const r of raw.cards){
-  if(!r||r.v!==1||r.artVersion!==3||!/^m-[\w-]{1,90}$/.test(r.deliveryId)||ids.has(r.deliveryId)||!known(r.missionId)||!Array.isArray(r.cats)||r.cats.length<1||r.cats.length>5||!Number.isInteger(r.seed)||!Number.isFinite(r.sentAt))throw Error('mission letter');
+  if(!r||r.v!==1||r.artVersion!==3||!/^m-[\w-]{1,90}$/.test(r.deliveryId)||ids.has(r.deliveryId)||(!known(r.missionId)&&r.missionId!=='outing')||(r.kind==='outing')!==(r.missionId==='outing')||!Array.isArray(r.cats)||r.cats.length<1||r.cats.length>5||!Number.isInteger(r.seed)||!Number.isFinite(r.sentAt))throw Error('mission letter');
   const cats=r.cats.map(parseCat);if(new Set(cats.map(c=>c.id)).size!==cats.length)throw Error('letter duplicate cats');
-  ids.add(r.deliveryId);book.cards.push({v:1,artVersion:3,deliveryId:r.deliveryId,missionId:r.missionId,seed:r.seed>>>0,sentAt:Math.floor(r.sentAt),blessing:String(r.blessing||'').slice(0,64),cats,kind:r.kind==='daily'?'daily':'main',read:r.read===true});
+  ids.add(r.deliveryId);book.cards.push({v:1,artVersion:3,deliveryId:r.deliveryId,missionId:r.missionId,seed:r.seed>>>0,sentAt:Math.floor(r.sentAt),blessing:String(r.blessing||'').slice(0,64),cats,kind:missionTemporary(r.kind)?r.kind:'main',read:r.read===true});
  }
  return book
 }
-function missionIsAway(id,value){return !!value?.missionBook?.active.some(a=>a.kind==='daily'&&a.cats.some(c=>c.id===id))}
+function missionIsAway(id,value){return !!value?.missionBook?.active.some(a=>missionTemporary(a.kind)&&a.cats.some(c=>c.id===id))}
 function missionSent(id,value){return !!value?.missionBook?.active.some(a=>a.kind==='main'&&a.cats.some(c=>c.id===id))||!!value?.missionBook?.cards.some(r=>r.kind==='main'&&r.cats.some(c=>c.id===id))}
 function missionAvailable(book,npc,kind,now){
- if(!missionNpc(npc)||!['main','daily'].includes(kind)||book.active.length>=3||book.active.some(a=>a.npc===npc))return false;
+ if(!missionNpc(npc)||!missionKinds.includes(kind)||(kind==='outing')!==(npc==='outing')||book.active.length>=3||kind!=='outing'&&book.active.some(a=>a.npc===npc))return false;
+ if(kind==='outing')return true;
  return kind==='main'?!book.mainDone.includes(npc):book.mainDone.includes(npc)&&!(book.daily[missionDay(now)]||[]).includes(npc)
 }
 function isFirstChild(c){return c?.origin===-1}
@@ -2218,40 +2312,43 @@ function homeCanFit(c,value=st){return !!c&&(isFirstChild(c)||regularHomeCount(v
 function missionSelectValid(value,npc,kind,ids,now){
  const def=missionNpc(npc),book=value.missionBook||emptyMissionBook();
  if(!def||!missionAvailable(book,npc,kind,now)||!Array.isArray(ids)||ids.length!==(kind==='main'?def.count:1)||new Set(ids).size!==ids.length)return false;
- const cats=ids.map(id=>value.port.find(c=>c.id===id&&!missionIsAway(id,value)));
- if(cats.some(c=>!c)||kind==='main'&&cats.some(isFirstChild))return false;
- return kind==='daily'||cats.some(c=>def.wish.includes(c.o.wish))
+ const cats=ids.map(id=>missionCandidates(value,kind).find(c=>c.id===id&&!missionIsAway(id,value)));
+ if(cats.some(c=>!c)||kind==='main'&&cats.some(isFirstChild)||kind==='outing'&&missionOutingToday(book,ids[0],now))return false;
+ return missionTemporary(kind)||cats.some(c=>def.wish.includes(c.o.wish))
 }
 function missionDepart(value,npc,kind,ids,blessing,now=Date.now()){
  if(!missionSelectValid(value,npc,kind,ids,now))return null;
  const def=missionNpc(npc),book=missionCopy(value.missionBook||emptyMissionBook()),day=missionDay(now);
- const cats=ids.map(id=>missionCopy(value.port.find(c=>c.id===id)));
+ const cats=ids.map(id=>missionCopy(missionCandidates(value,kind).find(c=>c.id===id)));
  const id='m-'+kind+'-'+npc+'-'+(++book.seq).toString(36)+'-'+Math.floor(now).toString(36);
  const dueAt=now+(kind==='main'?def.duration:90)*1000;
+ if(kind==='outing'){book.outings??={};book.outings[day]=[...(book.outings[day]||[]),ids[0]];for(const d of Object.keys(book.outings).sort().slice(0,-14))delete book.outings[d]}
  if(kind==='daily'){book.daily[day]=[...(book.daily[day]||[]),npc];for(const d of Object.keys(book.daily).sort().slice(0,-14))delete book.daily[d]}
  book.active.push({id,npc,kind,cats,sentAt:now,dueAt,day,blessing:String(blessing||'').slice(0,64)});
  return {...value,missionBook:book,port:kind==='main'?value.port.filter(c=>!ids.includes(c.id)):value.port.slice()}
 }
 function missionComplete(value,now,capture){
  const old=value.missionBook||emptyMissionBook(),due=old.active.filter(a=>a.dueAt<=now);if(!due.length)return null;
- const book=missionCopy(old),returning=new Set();
+ const book=missionCopy(old),returning=new Map();
  for(const a of due){
   if(book.cards.some(r=>r.deliveryId===a.id))continue;
   const receipt=capture({deliveryId:a.id,missionId:a.npc,cats:a.cats,sentAt:a.dueAt,blessing:a.blessing});
   book.cards.push({...receipt,kind:a.kind,read:false});
   if(a.kind==='main'){if(!book.mainDone.includes(a.npc))book.mainDone.push(a.npc)}
-  else{book.stamps[a.npc]=Math.min(999,(book.stamps[a.npc]||0)+1);for(const c of a.cats)returning.add(c.id)}
+  else{if(a.kind==='daily')book.stamps[a.npc]=Math.min(999,(book.stamps[a.npc]||0)+1);
+   for(const c of a.cats)returning.set(c.id,a.kind==='outing'?1:2)}
  }
- book.cards=book.cards.filter(r=>r.kind==='main').concat(book.cards.filter(r=>r.kind==='daily').slice(-25)).sort((a,b)=>a.sentAt-b.sentAt);
+ book.cards=book.cards.filter(r=>r.kind==='main').concat(book.cards.filter(r=>missionTemporary(r.kind)).slice(-25)).sort((a,b)=>a.sentAt-b.sentAt);
  book.active=book.active.filter(a=>a.dueAt>now);
- return {...value,missionBook:book,port:value.port.map(c=>returning.has(c.id)?{...c,bond:Math.min(100,c.bond+2)}:c)}
+ const returned=c=>returning.has(c.id)?{...c,bond:Math.min(100,c.bond+returning.get(c.id))}:c;
+ return {...value,missionBook:book,port:value.port.map(returned),home:value.home.map(returned)}
 }
 function missionRedeemPlan(value,npc){
- const book=missionCopy(value.missionBook||emptyMissionBook());if(!missionNpc(npc)||book.plans.includes(npc)||(book.stamps[npc]||0)<3)return null;
+ const book=missionCopy(value.missionBook||emptyMissionBook());if(!MISSION_NPCS.some(n=>n.id===npc)||book.plans.includes(npc)||(book.stamps[npc]||0)<3)return null;
  book.stamps[npc]-=3;book.plans.push(npc);return {...value,missionBook:book}
 }
 
-const empty=()=>({v:1,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook()});
+const empty=()=>({v:1,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bounded=(x,max)=>Math.max(0,Math.min(max,Math.floor(Number(x)||0)));
 function newCat(o){
@@ -2282,6 +2379,7 @@ function parseSave(d){
  if(d.infused)a.infused=sanitize(d.infused);
  a.gifts=Array.isArray(d.gifts)?d.gifts.filter(x=>typeof x==='string'&&x.length<28).slice(-24):[];
  a.missionBook=parseMissionBook(d.missionBook,a.port,a.home);
+ a.weaving=parseWeaving(d.weaving,[...a.home,...a.port].map(c=>c.id));
  // Validation must not change live settings while an import is only being previewed.
  if(d.openingSeen===true)a.openingSeen=true;
  if(d.tutorialDone===true)a.tutorialDone=true;
@@ -2359,10 +2457,10 @@ function persist(){
 }
 function save(){persist();hud()}
 function collect(){
- let t=Date.now(),n=st.home.reduce((v,c)=>v+4+Math.floor(c.bond/20),0);
+ let t=Date.now(),residentCats=st.home.filter(c=>!missionIsAway(c.id,st)),n=residentCats.reduce((v,c)=>v+4+Math.floor(c.bond/20),0);
  if(!n||t<st.accrue){st.accrue=t;return}
  let u=3600000/n,v=Math.floor((t-st.accrue)/u);
- if(v){st.fluff=Math.min(99,st.fluff+Math.min(48,v));st.accrue+=Math.floor(u*v);save()}
+ if(v){const draft={...st,fluff:Math.min(99,st.fluff+Math.min(48,v)),accrue:st.accrue+Math.floor(u*v),weaving:weaveShed(st,residentCats,v)};if(commitSave(draft)){st=draft;hud()}}
 }
 function findCat(id){return [...st.port,...st.home].find(c=>c.id===id)}
 function move(id,toHome){
@@ -2545,7 +2643,7 @@ function portGardenMarkup(cats,total=cats.length,away=0,defer=false){
  '<div class="portResidents" role="group" aria-label="在庭園等候的星糰喵">'+slots+'</div>'+
  '<img class="portBoxLip" src="./assets/images/port-box-lip.webp" alt="" aria-hidden="true" '+(residents.some(v=>v.motion==='box')?'':'hidden')+'> '+
  (!residents.length?'<div class="portEmpty"><h3>'+(away?'小旅人正在出遊':'庭園正在等第一位小旅人')+'</h3><p>'+(away?'牠們很快就會回到星願港。':'等你編織出新的星糰喵，牠就會在這裡生活。')+'</p>'+(away?jump('查看旅途','box','portLeaf'):'<small>✦ 點背景的星願列車出發</small>')+'</div>':'')+
- '<div class="portGardenFoot">'+btn('委託公告欄','missionBoard','portLeaf')+'<span>✦</span>'+jump('星願箱','box','portLeaf')+'</div></section>'
+ '<div class="portGardenFoot">'+btn('委託公告欄','missionBoard','portLeaf')+btn('自由出遊','missionDetail','portLeaf outingLeaf','outing|outing')+jump('星願箱','box','portLeaf')+'</div></section>'
 }
 // Connected safe spots around paths, beds and wooden platforms. Cats travel briefly
 // between unoccupied neighbours without inventing or mutating any saved characters.
@@ -2656,7 +2754,7 @@ function portTouch(k){
 
 
 // port.js
-const navItems=[['pin','星球'],['port','星願港'],['home','小屋'],['yarn','毛球工坊'],['box','星願箱']];
+const navItems=[['pin','星球'],['port','星願港'],['home','小屋'],['yarn','編織屋'],['box','星願箱']];
 let page='pin',homeID=null,task=null,closeTask=null,toastTime,roll=0,restoreData=null,storyTimer=0,slide=0;
 const btn=(txt,act,cl='',value='')=>'<button class="'+cl+'" data-act="'+act+'" data-v="'+safe(value)+'">'+txt+'</button>';
 const jump=(title,key,cl='')=>btn(title,'go',cl,key);
@@ -2668,16 +2766,16 @@ function hud(){
  if(onField)$('resources').replaceChildren();
  else $('resources').innerHTML=[['yarn',st.balls,'星塵毛球','yarn'],['fluff',st.fluff,'星塵毛','yarn'],['gem',st.boxes,'星願碎片','map']].map(([i,n,h,k])=>'<button title="'+h+'" data-act="'+(k==='map'?'map':'go')+'" data-v="'+k+'">'+icon(i)+'<span>'+h+'</span><b>'+n+'</b></button>').join('');
  q('nav').innerHTML=navItems.map(([k,n])=>jump(icon(k)+n+(k==='port'?'<small>'+(st.port.length||'')+'</small>':k==='box'&&st.missionBook?.cards.some(r=>!r.read)?'<small>✦</small>':''),k,page===k?'on':'')).join('');
- if(page==='pin'&&!onField)meter()
+ if(page==='pin'&&!onField)meter();queueFirstChildCompanion()
 }
 function popup(html,cls='',callback=null){
- closeModal(false);if(typeof creek!=='undefined')creek.cancel();closeTask=callback;$('modal').className=cls;$('modal').innerHTML=btn(icon('close'),'close','x')+html;$('cover').hidden=false;
- $('modal').scrollTop=0;q('#modal .x').setAttribute('aria-label','關閉');cancelInputs();syncFrames()
+ closeModal(false);if(typeof creek!=='undefined')creek.cancel();closeTask=callback;$('modal').className=cls;delete $('modal').dataset.profileCat;$('modal').innerHTML=btn(icon('close'),'close','x')+html;$('cover').hidden=false;
+ $('modal').scrollTop=0;q('#modal .x').setAttribute('aria-label','關閉');cancelInputs();syncFrames();queueFirstChildCompanion()
 }
 function closeModal(resume=true){
  if(resume&&$('modal').classList.contains('recipeLock'))return;
  clearTimeout(storyTimer);if(closeTask)closeTask();closeTask=null;$('cover').hidden=true;$('modal').innerHTML='';task=null;
- if(resume)syncFrames()
+ if(resume)syncFrames();queueFirstChildCompanion()
 }
 function go(k){
  if(st.pendingBirth&&k!=='pin')return;
@@ -2691,7 +2789,7 @@ function go(k){
  else if(k==='port')port();
  else if(k==='yarn')workshop();
  else if(k==='box')missionInbox();
- syncFrames()
+ syncFrames();queueFirstChildCompanion()
 }
 function catButtons(list,act,sel=[],emptyText=''){
  return list.map(c=>btn(portrait(c.o,120)+'<b>'+safe(c.name)+'</b>'+(isFirstChild(c)?'<span class="firstChildBadge">✦ 初願之子</span>':'')+'<small>'+safe(lookName(c.o))+'</small>',act,'tile '+(sel.includes(c.id)?'chosen':''),c.id)).join('')||'<p>'+emptyText+'</p>'
@@ -2771,6 +2869,7 @@ $('loadFile').onchange=async e=>{
 // mission-adventure.js
 // Deterministic paper-cut story scenes, rendered only when a postcard opens.
 function missionAdventure(r){
+ if(r.kind==='outing')return missionFreeAdventure(r);
  const random=stream(r.seed^0x4d574c31),pick=a=>a[Math.floor(random()*a.length)];
  const places=['風鈴花田','星溪小橋','蘑菇森林','月光樹洞','日出草丘','雲朵小徑'];
  const events=['發現一朵比耳朵還大的花','遇見一隻迷路的小鳥','在石頭旁找到閃亮的心願','沿著花瓣留下的腳印散步','和村民一起找到了新風景','追逐一顆淘氣的蒲公英'];
@@ -2778,6 +2877,7 @@ function missionAdventure(r){
  return {place:p,time:t,event:e,letter:'今天在'+p+'的'+t+'裡，'+r.cats[0].name+e+'。'+['最後舒舒服服打了個盹。','一路喵喵叫，彷彿有好多故事想講。','還帶著滿身星塵回家了。'][Math.floor(random()*3)],index:places.indexOf(p),phase:times.indexOf(t)};
 }
 function missionAdventureArt(r){
+ if(r.kind==='outing')return missionFreeAdventureArt(r);
  const a=missionAdventure(r),random=stream(r.seed^0x1212),c=document.createElement('canvas');c.width=960;c.height=720;const g=c.getContext('2d');
  const colors=[['#edd3ab','#fff1ca','#a2af99','#849e85','#d3bc8c'],['#c7d5d0','#f0e6cb','#a9bb9b','#8cae97','#d3c7a2'],['#252f58','#77789e','#75678e','#555e81','#9c91a6']][a.phase];
  const sky=g.createLinearGradient(0,0,0,440);sky.addColorStop(0,colors[0]);sky.addColorStop(1,colors[1]);g.fillStyle=sky;g.fillRect(0,0,960,720);
@@ -2796,17 +2896,77 @@ function missionAdventureArt(r){
  return c.toDataURL('image/png')
 }
 
+// Free outings use new curated, coherent scene/event pairs. Existing daily cards
+// keep the v0.7.9 generator above so previously collected postcards stay unchanged.
+const FREE_LANDMARKS=Object.freeze([
+ {place:'風鈴花田',events:['聽見花朵被微風吹得叮叮響','撿到一瓣星星形狀的花瓣'],palette:['#9bba8f','#8aa77d','#c9c98e']},
+ {place:'星溪小橋',events:['在木橋上看小魚吐泡泡','把溪水裡倒映的星星當成新朋友'],palette:['#8daeaa','#78a194','#b1c0a0']},
+ {place:'蘑菇森林',events:['在巨大香菇傘下顧起自己的小野餐','發現一朵比耳朵還大的蘑菇'],palette:['#9da883','#789b7d','#bdbe99']},
+ {place:'月光樹洞',events:['在老樹洞裡發現星星閃爍的祕密','和樹洞旁的小螢火蟲玩了躲貓貓'],palette:['#a7a19d','#838d91','#adac99']},
+ {place:'日出草丘',events:['爬上草丘看遠方的太陽','沿著風留下的金色草浪散步'],palette:['#afbc8a','#8eaa78','#c9cb8f']},
+ {place:'雲朵小徑',events:['在棉花般的雲朵旁追逐風車','坐在小徑的雲朵邊緣，慢慢數星星'],palette:['#a9c1c4','#91aeb9','#d2c9d5']}
+]);
+function missionFreeAdventure(r){
+ const random=stream(r.seed^0x651cb139),index=Math.floor(random()*FREE_LANDMARKS.length),d=FREE_LANDMARKS[index],phase=index===4?0:index===3?2:Math.floor(random()*3);
+ const time=['晨光','午後','星夜'][phase],eventIndex=Math.floor(random()*d.events.length),event=d.events[eventIndex];
+ const ending=['想把這份小小的開心也帶回家。','回程時還在喵喵叫，彷彿有好多故事。','把風景藏進心裡，期待下次再來。'][Math.floor(random()*3)];
+ return {place:d.place,time,event,index,phase,eventIndex,letter:time+'時分，'+r.cats[0].name+'來到'+d.place+'，'+event+'。'+ending}
+}
+function missionFreeAdventureArt(r){
+ const a=missionFreeAdventure(r),random=stream(r.seed^0xbdce548c),land=FREE_LANDMARKS[a.index],c=document.createElement('canvas');c.width=960;c.height=720;const g=c.getContext('2d');
+ const night=a.phase===2,dawn=a.phase===0,sky=night?['#383852','#77779a']:dawn?['#b9c4b0','#ffd8ad']:['#b8d4d5','#eee1c1'];
+ const skyGrad=g.createLinearGradient(0,0,0,510);skyGrad.addColorStop(0,sky[0]);skyGrad.addColorStop(1,sky[1]);g.fillStyle=skyGrad;g.fillRect(0,0,960,720);
+ const tint=(col)=>{if(!night)return col;const v=parseInt(col.slice(1),16),q=[(v>>16)&255,(v>>8)&255,v&255];return '#'+q.map((x,i)=>Math.floor(x*.78+[25,21,41][i]).toString(16).padStart(2,'0')).join('')};
+ function paper(col,path,sh=8){g.save();g.shadowColor=night?'#1a17346b':'#56423553';g.shadowBlur=sh;g.shadowOffsetY=sh*.48;g.fillStyle=tint(col);g.beginPath();path();g.closePath();g.fill();g.restore()}
+ function oval(x,y,rx,ry,col,shadow=5,rot=0){paper(col,()=>g.ellipse(x,y,rx,ry,rot,0,Math.PI*2),shadow)}
+ function stroke(col,w,path){g.save();g.strokeStyle=tint(col);g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();path();g.stroke();g.restore()}
+ function fleck(x,y,col,size=3){paper(col,()=>{g.moveTo(x,y-size);g.lineTo(x+size*.3,y-size*.3);g.lineTo(x+size,y);g.lineTo(x+size*.3,y+size*.3);g.lineTo(x,y+size);g.lineTo(x-size*.3,y+size*.3);g.lineTo(x-size,y);g.lineTo(x-size*.3,y-size*.3)},1)}
+ function cloud(x,y,s,col='#f4e5cf'){paper(col,()=>{g.moveTo(x-65*s,y+12*s);g.quadraticCurveTo(x-95*s,y-14*s,x-47*s,y-28*s);g.quadraticCurveTo(x-35*s,y-72*s,x+14*s,y-44*s);g.quadraticCurveTo(x+50*s,y-60*s,x+66*s,y-22*s);g.quadraticCurveTo(x+105*s,y-11*s,x+77*s,y+16*s);g.closePath()},6)}
+ oval(dawn?655:755,dawn?193:111,50,50,night?'#ede6cf':'#ffeabd',9);
+ if(night){for(let i=0;i<34;i++)fleck(30+random()*900,24+random()*255,'#f6eedc',1.5+random()*4)}else{for(let i=0;i<3;i++)cloud(110+i*326,92+random()*110,.7+random()*.5)}
+ for(let i=0;i<3;i++)paper(land.palette[i],()=>{const y=275+i*88;g.moveTo(-10,y+35);g.bezierCurveTo(180,y-95,350,y+74,520,y+4);g.bezierCurveTo(710,y-82,855,y+60,980,y-22);g.lineTo(980,730);g.lineTo(-10,730)});
+ paper(a.index===5?'#e6d9d0':'#d8c39d',()=>{g.moveTo(342,730);g.bezierCurveTo(460,603,615,490,538,388);g.lineTo(577,390);g.bezierCurveTo(682,518,555,641,636,730)});
+ const tree=(x,y,s)=>{paper('#8e735e',()=>{g.moveTo(x-15*s,y);g.lineTo(x-8*s,y-115*s);g.lineTo(x+10*s,y-115*s);g.lineTo(x+18*s,y)});for(let i=0;i<5;i++)oval(x+(i%3-1)*29*s,y-(109+Math.floor(i/3)*30)*s,39*s,41*s,['#a8b08b','#8fa17f','#bac49c'][i%3],6)};
+ function flower(x,y,s,col){stroke('#789571',Math.max(2,4*s),()=>{g.moveTo(x,y);g.quadraticCurveTo(x-7*s,y-30*s,x,y-55*s)});oval(x-9*s,y-20*s,7*s,15*s,'#96ad81',3,-.7);for(let j=0;j<5;j++){const t=j*1.257;oval(x+Math.cos(t)*13*s,y-55*s+Math.sin(t)*13*s,10*s,12*s,col,3,t)}oval(x,y-55*s,7*s,7*s,'#ecd4a1',2)}
+ function mushroom(x,y,s,col){paper('#eaddc0',()=>{g.moveTo(x-12*s,y);g.quadraticCurveTo(x-19*s,y-58*s,x-9*s,y-78*s);g.lineTo(x+12*s,y-78*s);g.quadraticCurveTo(x+23*s,y-36*s,x+14*s,y)});paper(col,()=>{g.moveTo(x-60*s,y-57*s);g.quadraticCurveTo(x-20*s,y-143*s,x+24*s,y-109*s);g.quadraticCurveTo(x+50*s,y-93*s,x+60*s,y-57*s);g.quadraticCurveTo(x,y-43*s,x-60*s,y-57*s)});for(let i=0;i<4;i++)oval(x+(i-1.5)*20*s,y-(70+14*(i%2))*s,5*s,6*s,'#efdcc5',1)}
+ if(a.index===0){for(let i=0;i<8;i++)flower(40+i*63,463+(i%3)*25,.9+(i%2)*.35,['#d6a0a8','#eed9a9','#ac9ac8'][i%3]);if(a.eventIndex===1)fleck(472,535,'#ffe4b9',18)}
+ if(a.index===1){
+  paper('#87b5bc',()=>{g.moveTo(-20,438);g.bezierCurveTo(155,395,250,438,410,469);g.bezierCurveTo(553,499,574,462,650,440);g.lineTo(685,466);g.bezierCurveTo(545,550,370,513,270,510);g.lineTo(-20,516)});
+  for(let i=0;i<7;i++)stroke('#d8ebe2',2,()=>{const x=20+i*74,y=454+(i%3)*12;g.moveTo(x,y);g.lineTo(x+22,y+3)});
+  paper('#a08165',()=>{g.moveTo(142,486);g.quadraticCurveTo(246,375,354,482);g.lineTo(350,510);g.quadraticCurveTo(246,410,146,509)});
+  for(let i=0;i<8;i++)stroke('#795c51',3,()=>{const x=157+i*25,y=468-36*Math.sin(i*Math.PI/7);g.moveTo(x,y);g.lineTo(x+3,y+20)});
+  for(let i=0;i<3;i++)oval(72+i*26,458-i*10,6-i,6-i,'#edf3e2',1)
+ }
+ if(a.index===2){for(let i=0;i<4;i++)tree(50+i*124,370,.80+random()*.25);for(let i=0;i<4;i++)mushroom(78+i*105,480+(i%2)*65,.75+random()*.70,['#bd8689','#cca283','#a7a0be'][i%3])}
+ if(a.index===3){paper('#846957',()=>{g.moveTo(108,555);g.quadraticCurveTo(167,413,166,222);g.quadraticCurveTo(203,180,249,230);g.quadraticCurveTo(253,410,340,555)});
+  for(let i=0;i<6;i++)oval(195+(i%3-1)*55,210-Math.floor(i/3)*42,70,68,['#8b9b89','#a7ac88','#97ad94'][i%3]);
+  oval(222,438,38,63,'#564850',4);for(let i=0;i<8;i++)fleck(178+random()*115,386+random()*125,'#f9e0a1',2+random()*5)
+ }
+ if(a.index===4){paper('#b0b995',()=>{g.moveTo(0,433);g.quadraticCurveTo(235,248,510,403);g.lineTo(510,480);g.lineTo(0,470)});tree(134,428,1.28);for(let i=0;i<15;i++)stroke('#b5b075',4,()=>{const x=60+i*29,y=485+random()*56;g.moveTo(x,y);g.quadraticCurveTo(x+9,y-19,x+21,y-23)})}
+ if(a.index===5){for(let i=0;i<4;i++)cloud(50+i*120,400+(i%2)*40,1.22,'#eddfd3');const x=233,y=393;stroke('#a3826b',8,()=>{g.moveTo(x,y);g.lineTo(x,524)});for(let j=0;j<4;j++){const t=j*Math.PI/2;g.save();g.translate(x,y);g.rotate(t+.22);paper(['#c1a2b4','#d7b48e','#a4bdae','#ecd7b1'][j],()=>{g.moveTo(0,0);g.lineTo(55,-28);g.lineTo(76,8);g.lineTo(26,22)});g.restore()}oval(x,y,8,8,'#967664',3)}
+ for(let i=0;i<24;i++){const x=20+random()*920,y=570+random()*135;if(x>500&&x<850)continue;flower(x,y,.22+random()*.38,['#d7a1ae','#e8cf93','#c6b9d5'][i%3])}
+ // Linen-felt fiber flecks and very fine paper tooth. One lazy render per opened card.
+ for(let i=0;i<11000;i++){g.fillStyle=i%2?'#fff7e218':'#49374712';g.fillRect(random()*960,random()*720,1+random()*1.2,1)}
+ return c.toDataURL('image/png')
+}
+function missionAdventureStamp(canvas,r,a){const g=canvas.getContext('2d');g.save();g.fillStyle='#fff0dbe9';g.strokeStyle='#bca788';g.lineWidth=2;const x=25,y=23,w=296,h=72;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,12);else g.rect(x,y,w,h);g.fill();g.stroke();
+ g.fillStyle='#634c57';g.font='bold 28px MewlumiRound, sans-serif';g.fillText(a.place,x+15,y+31);g.fillStyle='#886d60';g.font='18px MewlumiRound, sans-serif';g.fillText('✦ '+a.time+' ・ '+missionDay(r.sentAt),x+15,y+56);g.restore()}
+
 
 // missions.js
 // Starwish commissions: a real saved cat travels once; photo rendering is lazy.
-const missionArt={akuri:'./assets/images/postal-akuri.webp',milu:'./assets/images/postal-milu.webp',mori:'./assets/images/postal-mori.webp',lulu:'./assets/images/postal-lulu.webp',noah:'./assets/images/postal-noah.webp'};
+const missionArt={akuri:'./assets/images/postal-akuri.webp',milu:'./assets/images/postal-milu.webp',mori:'./assets/images/postal-mori.webp',lulu:'./assets/images/postal-lulu.webp',noah:'./assets/images/postal-noah.webp',outing:'./assets/images/port-train.webp'};
 let missionDraft=null,missionTimer=null,missionDrag=null,missionIgnoreClick=0;
 const missionBook=()=>st.missionBook||emptyMissionBook();
 const missionClock=t=>{let s=Math.max(0,Math.ceil((t-Date.now())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function missionCommit(next){if(!next||!commitSave(next))return false;st=next;hud();return true}
 function missionRefresh(notify=true){
  const book=missionBook();if(!book.active.some(a=>a.dueAt<=Date.now())||foreign||orb||st.pendingBirth)return false;
- const next=missionComplete(st,Date.now(),globalThis.MewlumiPostcard.capture);if(!missionCommit(next))return false;
+ const homeReturning=book.active.some(a=>a.kind==='outing'&&a.dueAt<=Date.now()&&a.cats.some(c=>st.home.some(h=>h.id===c.id)));
+ const firstVisitorReturning=book.active.some(a=>missionTemporary(a.kind)&&a.dueAt<=Date.now()&&a.cats.some(c=>isFirstChild(c)&&st.port.some(h=>h.id===c.id)));
+ if(homeReturning)collect();
+ const next=missionComplete(st,Date.now(),globalThis.MewlumiPostcard.capture);if(homeReturning)next.accrue=Date.now();if(!missionCommit(next))return false;
+ if(page==='home'&&(homeReturning||firstVisitorReturning)){stopRoom();home()}
  if(page==='port')renderPortGarden();if(page==='box'&&$('cover').hidden)missionInbox(false);
  if(notify){fx('glass_001',.36);toast('✉ 星願箱收到新的旅途明信片！',3500)}return true
 }
@@ -2814,50 +2974,50 @@ function missionBoard(preselect='',forceList=false){
  missionRefresh(false);const book=missionBook(),now=Date.now(),cat=st.port.find(c=>c.id===preselect&&!missionIsAway(c.id,st));
  const eligible=(n,kind)=>!cat||kind==='daily'?true:isFirstChild(cat)?false:n.count===1?missionSelectValid(st,n.id,kind,[cat.id],now):st.port.some(p=>p.id!==cat.id&&!missionIsAway(p.id,st)&&missionSelectValid(st,n.id,kind,[cat.id,p.id],now));
  const listings=MISSION_NPCS.map(n=>{const active=book.active.find(a=>a.npc===n.id),done=book.mainDone.includes(n.id),kind=done?'daily':'main',available=missionAvailable(book,n.id,kind,now);return {n,active,done,kind,available}}).filter(x=>!cat||x.available&&eligible(x.n,x.kind));
- if(cat&&listings.length===1&&!forceList){const x=listings[0];return missionDetail(x.n.id+'|'+x.kind+'|'+cat.id)}
- popup(title(cat?safe(cat.name)+'・可接委託':'星願港・委託公告欄',cat?'祈：這些是牠現在能出發的委託，旅行籃會先幫你放好。':'每一份心願，都在等一個小小的旅人。')+'<p class="missionProgress">主線 '+book.mainDone.length+'/5　｜　出遊 '+book.active.length+'/3</p><div class="missionBoard">'+listings.map(({n,active,done,kind,available})=>{
+ if(cat&&listings.length===1&&!forceList&&!missionSelectValid(st,'outing','outing',[cat.id],now)){const x=listings[0];return missionDetail(x.n.id+'|'+x.kind+'|'+cat.id)}
+ popup(title(cat?safe(cat.name)+'・可接委託':'星願港・委託公告欄',cat?'祈：這些是牠現在能出發的委託，旅行籃會先幫你放好。':'每一份心願，都在等一個小小的旅人。')+'<div class="outingNotice"><strong>✦ 不必接委託也能出遊</strong><small>任何星糰喵都能自由探索，每隻每天 1 次・90 秒後回家。</small>'+btn('安排自由出遊','missionDetail','gold','outing|outing|'+(cat?.id||''))+'</div><p class="missionProgress">主線 '+book.mainDone.length+'/5　｜　出遊 '+book.active.length+'/3</p><div class="missionBoard">'+listings.map(({n,active,done,kind,available})=>{
  return '<article class="missionNotice"><img src="'+missionArt[n.id]+'" alt=""><div><small>'+safe(n.place)+' ・ '+(done?'日常委託':'主線委託')+'</small><b>'+safe(done?'今日的小小冒險':n.title)+'</b><p>'+safe(n.name)+'</p>'+(active?'<span data-mission-clock="'+active.dueAt+'">旅途中 '+missionClock(active.dueAt)+'</span>':available?btn(cat?'就接這個！':'看看委託','missionDetail','gold',n.id+'|'+kind+'|'+(cat?.id||'')):'<span>今天的心願已安排</span>')+'</div></article>'
- }).join('')+'</div>'+(cat&&!listings.length?'<p>'+(isFirstChild(cat)?'初願之子是你的專屬夥伴，不能永久送養，但可以接日常探險委託。':'目前沒有適合牠的可用委託。等旅人回來，或找符合願望的夥伴一起出發。')+'</p>':'')+(cat?btn('查看全部委託','missionBoard','pill'):'')+jump('看看星願箱','box','pill'),'missionModal')
+ }).join('')+'</div>'+(cat&&!listings.length?'<p>'+(isFirstChild(cat)?'初願之子是你的專屬夥伴，不能永久送養，但隨時可以安排自由出遊。':'目前沒有適合牠的可用委託。等旅人回來，或找符合願望的夥伴一起出發。')+'</p>':'')+(cat?btn('查看全部委託','missionBoard','pill'):'')+jump('看看星願箱','box','pill'),'missionModal')
 }
 // Use the real five-fiber palette. Text and icon supplement the colors.
 function missionWishBadge(i){
  const f=village.fibers[i];if(!f)return '<span class="missionWish unknown">未知願望</span>';
  return '<span class="missionWish" style="--wish-color:'+safe(f.color)+';--wish-ink:'+safe(f.ink)+'"><i aria-hidden="true"></i>'+safe(f.name)+'願望</span>'
 }
-function missionMatchInfo(cat,n,kind,chosen=[]){if(kind==='daily')return {matches:true,eligible:true,label:'符合｜任意願望'};
+function missionMatchInfo(cat,n,kind,chosen=[]){if(missionTemporary(kind))return {matches:true,eligible:true,label:kind==='outing'?'可出遊｜'+(st.home.some(h=>h.id===cat.id)?'小屋':'星願港'):'符合｜任意願望'};
  const matches=n.wish.includes(cat.o.wish),haveMatch=chosen.some(c=>n.wish.includes(c.o.wish));
  return {matches,eligible:matches||n.count>1&&(haveMatch||chosen.length===0),label:matches?'符合願望':n.count>1?(haveMatch?'可搭配同行':'同行需搭配一隻符合者'):'不符合願望'}
 }
 function missionDetail(v){
- const [id,kind,preselect]=String(v).split('|'),n=missionNpc(id);if(!n||!missionAvailable(missionBook(),id,kind,Date.now()))return missionBoard();
+ const [id,kind,preselect]=String(v).split('|'),n=missionNpc(id);if(!n)return missionBoard();if(!missionAvailable(missionBook(),id,kind,Date.now())){if(kind==='outing')toast('現在已有 3 位小旅人出發囉。');return missionBoard()}
  missionDraft={npc:id,kind,ids:[],blessing:''};
- if(preselect&&st.port.some(c=>c.id===preselect&&!missionIsAway(c.id,st)&&(kind==='daily'||!isFirstChild(c))))missionDraft.ids=[preselect];
- popup('<img class="missionHero" src="'+missionArt[id]+'" alt="">'+title(n.name,kind==='main'?n.title:'日常委託 ・ 今日的小小冒險')+'<div class="missionDialogue"><small>✦ '+safe(n.name)+'</small><p>「'+safe(kind==='main'?n.request:n.daily)+'」</p></div><p class="missionRequirement">'+(kind==='main'?'需要 '+n.count+' 隻'+(n.count===2?'（至少一隻符合）':'')+'：'+n.wish.map(missionWishBadge).join(' <span class="missionWishOr">或</span> ')+'；完成後牠會留下陪伴 NPC。':'需要任意 1 隻，出遊後回到星願港。')+'</p><p id="missionMatchStatus" class="missionMatchStatus" role="status"></p><div id="missionBasket" class="missionBasket" aria-label="將星糰喵抱進旅行籃"></div><div id="missionCats" class="missionCats"></div><label>旅途祝福<input id="missionBlessing" maxlength="64" placeholder="一路星光相伴！"></label><div class="row">'+btn('返回公告欄','missionFiltered','pill',preselect||'')+btn('確認出發','missionConfirm','gold')+'</div>','missionModal');missionDrawSelection()
+ if(preselect&&missionCandidates(st,kind).some(c=>c.id===preselect&&!missionIsAway(c.id,st)&&(missionTemporary(kind)||!isFirstChild(c))&&(kind!=='outing'||!missionOutingToday(missionBook(),c.id))))missionDraft.ids=[preselect];
+ popup('<img class="missionHero" src="'+missionArt[id]+'" alt="">'+title(n.name,kind==='main'?n.title:kind==='outing'?'初願星・隨機目的地':'日常委託 ・ 今日的小小冒險')+'<div class="missionDialogue"><small>✦ '+safe(n.name)+'</small><p>「'+safe(kind==='daily'?n.daily:n.request)+'」</p></div><p class="missionRequirement">'+(kind==='main'?'需要 '+n.count+' 隻'+(n.count===2?'（至少一隻符合）':'')+'：'+n.wish.map(missionWishBadge).join(' <span class="missionWishOr">或</span> ')+'；完成後牠會留下陪伴 NPC。':kind==='outing'?'任一隻夥伴・每天 1 次・90 秒後回原地。隨機風景與旅途明信片，親密度 +1。':'需要任意 1 隻，出遊後回到星願港。')+'</p><p id="missionMatchStatus" class="missionMatchStatus" role="status"></p><div id="missionBasket" class="missionBasket" aria-label="將星糰喵抱進旅行籃"></div><div id="missionCats" class="missionCats"></div><label>旅途祝福<input id="missionBlessing" maxlength="64" placeholder="一路星光相伴！"></label><div class="row">'+btn('返回公告欄','missionFiltered','pill',preselect||'')+btn('確認出發','missionConfirm','gold')+'</div>','missionModal');missionDrawSelection()
 }
 function missionDrawSelection(){
  if(!missionDraft||!$('missionBasket'))return;const d=missionDraft,n=missionNpc(d.npc),need=d.kind==='main'?n.count:1;
- const chosen=d.ids.map(id=>st.port.find(c=>c.id===id)).filter(Boolean);
+ const chosen=d.ids.map(id=>missionCandidates(st,d.kind).find(c=>c.id===id)).filter(Boolean);
  $('missionBasket').innerHTML='<div class="missionBasketBack"></div><div class="missionBasketInside">'+(chosen.map(c=>'<button data-act="missionSelect" data-v="'+safe(c.id)+'" aria-label="抱出 '+safe(c.name)+'">'+portrait(c.o,100)+'</button>').join('')||'<span>把小旅人抱進來</span>')+'</div><div class="missionBasketFront">✦　旅行籃　'+chosen.length+'/'+need+'</div>';
- const candidates=st.port.filter(c=>!missionIsAway(c.id,st)&&!d.ids.includes(c.id)&&(d.kind==='daily'||!isFirstChild(c)));
- const matchCount=candidates.filter(c=>d.kind==='daily'||n.wish.includes(c.o.wish)).length,haveMatch=d.kind==='daily'||chosen.some(c=>n.wish.includes(c.o.wish)),isReady=missionSelectValid(st,d.npc,d.kind,d.ids,Date.now());
+ const candidates=missionCandidates(st,d.kind).filter(c=>!missionIsAway(c.id,st)&&!d.ids.includes(c.id)&&(missionTemporary(d.kind)||!isFirstChild(c))&&(d.kind!=='outing'||!missionOutingToday(missionBook(),c.id)));
+ const matchCount=candidates.filter(c=>missionTemporary(d.kind)||n.wish.includes(c.o.wish)).length,haveMatch=missionTemporary(d.kind)||chosen.some(c=>n.wish.includes(c.o.wish)),isReady=missionSelectValid(st,d.npc,d.kind,d.ids,Date.now());
  const status=$('missionMatchStatus');if(status){status.classList.toggle('ready',isReady);status.textContent=isReady?'✦ 條件全部符合，可以出發囉！':d.kind==='main'&&!haveMatch&&!matchCount?'港口目前沒有符合願望的星糰喵，可先編織或從小屋送回。':'已選 '+chosen.length+'/'+need+' 隻'+(d.kind==='main'&&!haveMatch?' ・ ✦ 還需要至少一隻對應願望':' ・ 還差 '+Math.max(0,need-chosen.length)+' 隻');}
  const ordered=candidates.slice().sort((a,b)=>Number(missionMatchInfo(b,n,d.kind,chosen).matches)-Number(missionMatchInfo(a,n,d.kind,chosen).matches));
  $('missionCats').innerHTML=ordered.map(c=>{const info=missionMatchInfo(c,n,d.kind,chosen),fiber=village.fibers[c.o.wish],color=fiber?.color||'#a6a1a1';
    return btn(portrait(c.o,90)+'<b>'+safe(c.name)+'</b>'+missionWishBadge(c.o.wish)+'<small class="missionEligibility">'+(info.matches?'✦ ':'')+safe(info.label)+'</small>','missionSelect','missionCat '+(info.matches?'missionFits':info.eligible?'missionCompanion':'missionNotFit'),c.id).replace('data-act=','style="--fit-color:'+safe(color)+'" data-act=')
- }).join('')||'<p>目前沒有其他在港口的星糰喵，請先編織或從小屋送回。</p>';
+ }).join('')||(d.kind==='outing'?'<p>今天能出遊的夥伴都已安排，或還在旅途中。明天再來看看吧！</p>':'<p>目前沒有其他在港口的星糰喵，請先編織或從小屋送回。</p>');
  const confirm=$('modal').querySelector('[data-act="missionConfirm"]');if(confirm){confirm.disabled=!isReady;confirm.setAttribute('aria-disabled',String(!isReady))}
 
  $('missionCats').querySelectorAll('.missionCat').forEach(b=>{b.onpointerdown=missionGrab;b.onpointermove=missionGrabMove;b.onpointerup=missionDrop;b.onpointercancel=missionCancelGrab})
 }
-function missionChoose(id){if(Date.now()<missionIgnoreClick)return;if(!missionDraft)return;const d=missionDraft,n=missionNpc(d.npc);if(d.ids.includes(id))d.ids=d.ids.filter(v=>v!==id);else{if(d.ids.length>=(d.kind==='main'?n.count:1))return toast('籃子滿囉，先把一隻抱出來。');if(st.port.some(c=>c.id===id&&!missionIsAway(id,st)&&(d.kind==='daily'||!isFirstChild(c))))d.ids.push(id)}missionDrawSelection()}
+function missionChoose(id){if(Date.now()<missionIgnoreClick)return;if(!missionDraft)return;const d=missionDraft,n=missionNpc(d.npc);if(d.ids.includes(id))d.ids=d.ids.filter(v=>v!==id);else{if(d.ids.length>=(d.kind==='main'?n.count:1))return toast('籃子滿囉，先把一隻抱出來。');if(missionCandidates(st,d.kind).some(c=>c.id===id&&!missionIsAway(id,st)&&(missionTemporary(d.kind)||!isFirstChild(c))&&(d.kind!=='outing'||!missionOutingToday(missionBook(),id))))d.ids.push(id)}missionDrawSelection()}
 function missionGrab(e){if(e.button!==0)return;missionDrag={id:e.currentTarget.dataset.v,x:e.clientX,y:e.clientY,p:e.pointerId,el:e.currentTarget,ghost:null};e.currentTarget.setPointerCapture(e.pointerId)}
 function missionGrabMove(e){const d=missionDrag;if(!d||d.p!==e.pointerId)return;if(!d.ghost&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){d.ghost=document.createElement('div');d.ghost.className='missionGhost';d.ghost.innerHTML=d.el.innerHTML;document.body.append(d.ghost)}if(d.ghost){d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY+'px';e.preventDefault()}}
 function missionCancelGrab(){missionDrag?.ghost?.remove();missionDrag=null}
 function missionDrop(e){const d=missionDrag;if(!d)return;const z=$('missionBasket')?.getBoundingClientRect(),dragged=!!d.ghost;missionCancelGrab();if(dragged){if(z&&e.clientX>=z.left&&e.clientX<=z.right&&e.clientY>=z.top&&e.clientY<=z.bottom)missionChoose(d.id);missionIgnoreClick=Date.now()+300;e.preventDefault()}}
-function missionConfirm(){const d=missionDraft;if(!d)return;if(!missionSelectValid(st,d.npc,d.kind,d.ids,Date.now()))return toast('請選擇符合委託需求的星糰喵。');d.blessing=$('missionBlessing')?.value.trim()||'一路星光相伴！';const n=missionNpc(d.npc);popup(title('星願列車準備好了',d.kind==='main'?'這次是永久送養，星糰喵會和 '+n.name+' 一起生活，不會回到港口。':'牠會在 90 秒後回到星願港，並送來明信片。')+'<div class="missionChosen">'+d.ids.map(id=>{const c=findCat(id);return portrait(c.o,116)+' '+safe(c.name)}).join('')+'</div><div class="row">'+btn('再想一下','missionDetail','pill',d.npc+'|'+d.kind)+btn(d.kind==='main'?'確認永久送養':'一起去探險','missionDispatch','gold')+'</div>','missionModal')}
-function missionDispatch(){const d=missionDraft;if(!d)return;const next=missionDepart(st,d.npc,d.kind,d.ids,d.blessing);if(!missionCommit(next))return toast('尚未成功安排出發，原進度已保留。');const a=next.missionBook.active.at(-1);missionDraft=null;if(page==='port')renderPortGarden();fx('confirmation_002',.55);popup(title('列車出發！','下一封信，有牠的故事。')+(a.kind==='main'?'<div class="missionAdoptionFilm"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./assets/images/sendoff/adoption-still.webp"><img src="./assets/images/sendoff/adoption.gif" alt="星願港送養繪本：道別、星願列車與遠行"></picture></div><div class="missionSendoffCats">'+a.cats.map(c=>portrait(c.o,66)+'<small>'+safe(c.name)+'</small>').join('')+'</div>':'<div class="missionDeparture"><img src="./assets/images/port-train.webp" alt=""><div>'+a.cats.map(c=>portrait(c.o,90)).join('')+'</div></div>')+'<p>預計 '+missionClock(a.dueAt)+' 後抵達。離開遊戲也會繼續旅行。</p>'+jump('回星願港','port','gold'),'missionModal')}
-function missionInbox(refresh=true){if(refresh)missionRefresh(false);const book=missionBook();$('panel').innerHTML='<section class="missionInbox">'+title('星願箱','一張明信片，就是一段星光旅程。')+'<p>主線 '+book.mainDone.length+'/5　｜　印章 '+Object.values(book.stamps).reduce((a,b)=>a+b,0)+' 枚</p>'+btn('接新的委託','missionBoard','gold')+(book.mainDone.length===5?'<p>✦ 已取得下一章通行資格，新星球尚待開放。</p>':'')+'<div class="missionStampRow">'+MISSION_NPCS.map(n=>'<span>'+safe(n.place)+' '+(book.stamps[n.id]||0)+'枚'+(book.mainDone.includes(n.id)?' · '+n.souvenir:'')+'</span>').join('')+'</div><h3>星願列車</h3>'+ (book.active.map(a=>'<p>'+safe(missionNpc(a.npc).name)+' ・ '+a.cats.map(c=>safe(c.name)).join('、')+'　<span data-mission-clock="'+a.dueAt+'">'+missionClock(a.dueAt)+'</span></p>').join('')||'<p>今天沒有正在旅行的星糰喵。</p>')+'<h3>旅途明信片</h3><div class="missionLetters">'+book.cards.slice().reverse().map(r=>btn('<img src="'+missionArt[r.missionId]+'" alt=""><b>'+safe(r.kind==='daily'?missionAdventure(r).place:missionNpc(r.missionId).title)+'</b><small>'+(r.read?'已讀':'✦ 新來信')+' · '+safe(r.cats.map(c=>c.name).join('、'))+'</small>','missionLetter','missionLetter',r.deliveryId)).join('')+'</div><p>印章兌換商品未開放；保留五封主線與最近 25 封日常明信片，可自行下載收藏。</p></section>'}
-async function missionLetter(id){const r=missionBook().cards.find(c=>c.deliveryId===id);if(!r)return;const n=missionNpc(r.missionId),a=r.kind==='daily'?missionAdventure(r):null,s=globalThis.MewlumiPostcard.scenes[r.missionId];popup(title(a?a.place:n.title,a?a.time+' ・ '+n.name:n.name)+'<canvas id="missionPhoto" class="missionPhoto" width="960" height="720"></canvas><p id="missionPhotoStatus">正在整理旅途照片…</p><p class="letter">'+safe(a?a.letter:s.letter)+'</p><p>給牠的祝福：'+safe(r.blessing)+'</p><p>'+safe(r.kind==='daily'?'回港獎勵：親密度 +2、地區印章 ×1':'紀念品：'+n.souvenir)+'</p><div class="row">'+btn('下載照片','missionDownload','gold')+btn('複製圖片','missionCopy','pill')+btn('分享照片','missionSharePhoto','pill')+btn('關閉','close','pill')+'</div>','missionModal');const canvas=$('missionPhoto');try{await globalThis.MewlumiPostcard.draw(canvas,r,{sceneArt:a?missionAdventureArt(r):missionArt[r.missionId],scaleFor:bodyScaleFor,lightingEnabled:true});if(canvas.isConnected){canvas.dataset.ready='1';$('missionPhotoStatus').textContent='✦ '+safe(a?a.event:s.caption)}}catch(e){if(canvas.isConnected)$('missionPhotoStatus').textContent='照片暫時無法載入，稍後再試。';console.warn(e)}if(!r.read){const next={...st,missionBook:missionCopy(missionBook())};next.missionBook.cards.find(c=>c.deliveryId===id).read=true;if(missionCommit(next)&&page==='box')missionInbox(false)}}
+function missionConfirm(){const d=missionDraft;if(!d)return;if(!missionSelectValid(st,d.npc,d.kind,d.ids,Date.now()))return toast(d.kind==='outing'?'請選擇今天尚未出遊的夥伴。':'請選擇符合委託需求的星糰喵。');d.blessing=$('missionBlessing')?.value.trim()||'一路星光相伴！';const n=missionNpc(d.npc);popup(title('星願列車準備好了',d.kind==='main'?'這次是永久送養，星糰喵會和 '+n.name+' 一起生活，不會回到港口。':d.kind==='outing'?'牠會在 90 秒後回到原本的小屋或庭園，並寄來旅途明信片。':'牠會在 90 秒後回到星願港，並送來明信片。')+'<div class="missionChosen">'+d.ids.map(id=>{const c=findCat(id);return portrait(c.o,116)+' '+safe(c.name)}).join('')+'</div><div class="row">'+btn('再想一下','missionDetail','pill',d.npc+'|'+d.kind)+btn(d.kind==='main'?'確認永久送養':'一起去探險','missionDispatch','gold')+'</div>','missionModal')}
+function missionDispatch(){const d=missionDraft;if(!d)return;const leavingHome=d.kind==='outing'&&st.home.some(c=>d.ids.includes(c.id));if(leavingHome)collect();const next=missionDepart(st,d.npc,d.kind,d.ids,d.blessing);if(next&&leavingHome)next.accrue=Date.now();if(!missionCommit(next))return toast('尚未成功安排出發，原進度已保留。');const a=next.missionBook.active.at(-1);missionDraft=null;if(page==='home'&&(a.kind==='outing'||a.cats.some(isFirstChild))){stopRoom();home()}if(page==='port')renderPortGarden();fx('confirmation_002',.55);popup(title('列車出發！','下一封信，有牠的故事。')+(a.kind==='main'?'<div class="missionAdoptionFilm"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./assets/images/sendoff/adoption-still.webp"><img src="./assets/images/sendoff/adoption.gif" alt="星願港送養繪本：道別、星願列車與遠行"></picture></div><div class="missionSendoffCats">'+a.cats.map(c=>portrait(c.o,66)+'<small>'+safe(c.name)+'</small>').join('')+'</div>':'<div class="missionDeparture"><img src="./assets/images/port-train.webp" alt=""><div>'+a.cats.map(c=>portrait(c.o,90)).join('')+'</div></div>')+'<p>預計 '+missionClock(a.dueAt)+' 後抵達。離開遊戲也會繼續旅行。</p>'+(leavingHome?jump('回星願小屋','home','gold'):jump('回星願港','port','gold')),'missionModal')}
+function missionInbox(refresh=true){if(refresh)missionRefresh(false);const book=missionBook();$('panel').innerHTML='<section class="missionInbox">'+title('星願箱','一張明信片，就是一段星光旅程。')+'<p>主線 '+book.mainDone.length+'/5　｜　印章 '+Object.values(book.stamps).reduce((a,b)=>a+b,0)+' 枚</p>'+btn('自由出遊','missionDetail','gold','outing|outing')+btn('接新的委託','missionBoard','pill')+(book.mainDone.length===5?'<p>✦ 已取得下一章通行資格，新星球尚待開放。</p>':'')+'<div class="missionStampRow">'+MISSION_NPCS.map(n=>'<span>'+safe(n.place)+' '+(book.stamps[n.id]||0)+'枚'+(book.mainDone.includes(n.id)?' · '+n.souvenir:'')+'</span>').join('')+'</div><h3>星願列車</h3>'+ (book.active.map(a=>'<p>'+safe(missionNpc(a.npc).name)+' ・ '+a.cats.map(c=>safe(c.name)).join('、')+'　<span data-mission-clock="'+a.dueAt+'">'+missionClock(a.dueAt)+'</span></p>').join('')||'<p>今天沒有正在旅行的星糰喵。</p>')+'<h3>旅途明信片</h3><div class="missionLetters">'+book.cards.slice().reverse().map(r=>btn('<img src="'+missionArt[r.missionId]+'" alt=""><b>'+safe(missionTemporary(r.kind)?missionAdventure(r).place:missionNpc(r.missionId).title)+'</b><small>'+(r.read?'已讀':'✦ 新來信')+' · '+safe(r.cats.map(c=>c.name).join('、'))+'</small>','missionLetter','missionLetter',r.deliveryId)).join('')+'</div><p>印章兌換商品未開放；保留五封主線與最近 25 封日常與自由出遊明信片，可自行下載收藏。</p></section>'}
+async function missionLetter(id){const r=missionBook().cards.find(c=>c.deliveryId===id);if(!r)return;const n=missionNpc(r.missionId),a=missionTemporary(r.kind)?missionAdventure(r):null,s=globalThis.MewlumiPostcard.scenes[r.missionId];popup(title(a?a.place:n.title,a?a.time+' ・ '+(r.kind==='outing'?'自由出遊':n.name):n.name)+'<canvas id="missionPhoto" class="missionPhoto" width="960" height="720"></canvas><p id="missionPhotoStatus">正在整理旅途照片…</p><p class="letter">'+safe(a?a.letter:s.letter)+'</p><p>給牠的祝福：'+safe(r.blessing)+'</p><p>'+safe(r.kind==='outing'?'回家獎勵：親密度 +1（不計委託、印章）':r.kind==='daily'?'回港獎勵：親密度 +2、地區印章 ×1':'紀念品：'+n.souvenir)+'</p><div class="row">'+btn('下載照片','missionDownload','gold')+btn('複製圖片','missionCopy','pill')+btn('分享照片','missionSharePhoto','pill')+btn('關閉','close','pill')+'</div>','missionModal');const canvas=$('missionPhoto');try{await globalThis.MewlumiPostcard.draw(canvas,r,{sceneArt:a?missionAdventureArt(r):missionArt[r.missionId],lightingScene:r.kind==='outing'?(a.phase===2?'noah':a.phase===0?'lulu':'outing'):r.missionId,scaleFor:bodyScaleFor,lightingEnabled:true});if(canvas.isConnected){if(r.kind==='outing')missionAdventureStamp(canvas,r,a);canvas.dataset.ready='1';$('missionPhotoStatus').textContent='✦ '+safe(a?a.event:s.caption)}}catch(e){if(canvas.isConnected)$('missionPhotoStatus').textContent='照片暫時無法載入，稍後再試。';console.warn(e)}if(!r.read){const next={...st,missionBook:missionCopy(missionBook())};next.missionBook.cards.find(c=>c.deliveryId===id).read=true;if(missionCommit(next)&&page==='box')missionInbox(false)}}
 function missionDownload(){const c=$('missionPhoto');if(!c?.dataset.ready)return toast('照片正在準備中。');c.toBlob(blob=>{if(!blob)return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='Mewlumi-旅途明信片.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},'image/png')}
 function missionStartTimer(){if(missionTimer)return;missionTimer=setInterval(()=>{if(document.hidden)return;missionRefresh();document.querySelectorAll('[data-mission-clock]').forEach(el=>el.textContent='旅途中 '+missionClock(Number(el.dataset.missionClock)))},1000)}
 
@@ -3227,6 +3387,7 @@ function settle(){
 }
 function profile(c,born=false){
  if(!c)return;
+ if(missionIsAway(c.id,st)){const a=missionBook().active.find(a=>a.cats.some(x=>x.id===c.id));popup(title(safe(c.name)+'・旅途中','稍後就會回到原本的地方，牠的名額仍為牠保留。')+portrait(c.o,132)+'<p data-mission-clock="'+a.dueAt+'">旅途中 '+missionClock(a.dueAt)+'</p>'+jump('查看星願箱','box','gold'),'missionModal');return;}
  const local=st.home.some(x=>x.id===c.id),portDetail=page==='port'&&!local&&!born,r=born&&lastRound?.id===c.id?lastRound:null,first=c.origin===-1;
  const source=first?'心願毛線':c.origin==null?'星願旅人':worlds[c.origin][0];
  const detail=r?'<div class="receipt"><b>'+(r.record?'新紀錄　':'')+num(r.score)+' 分</b>　最高 '+r.peak+' 連擊<br>點亮 '+r.n+' / 5 種機關'+(r.n>=3?'　毛球 +1':'')+(r.fur?'<br>星願回擊　星塵毛 +'+r.fur:'')+'</div>':'';
@@ -3237,8 +3398,9 @@ function profile(c,born=false){
  '<h2>'+safe(c.name)+'</h2><p>'+safe(traitSummary(c.o))+'<br>'+personal[c.nature]+' ・ '+bodySizeLabel(c.o)+'</p>'+
  '<div class="badges">'+(first?'<span class="firstChildBadge">✦ 初願之子・專屬</span>':'')+'<span>'+coats[c.o.coat]+'</span><span>'+(Number.isInteger(c.o.wish)?['安樂','探索','羈絆','意義','成長'][c.o.wish]+'願望石':stars[c.o.star]+'星')+'</span><span>'+(c.o.odd?'異色瞳':'同色瞳')+'</span></div>'+
  (first?'<p class="protectedNote">初願之子永久陪伴，不可送養・不占小屋名額。</p>':'')+(first&&st.firstWish?'<p class="wished">「'+safe(st.firstWish)+'」</p>':'')+
- '<div class="qiSkillBadge"><b>✦ '+Engine.SKILLS[tailAbility[c.o.star]]+'</b><small>'+Engine.SKILL_DESC[tailAbility[c.o.star]]+'</small></div>'+detail+'<div class="row">'+back+btn('取名字','rename','pill',c.id)+(born||first?'':btn('送給朋友','share','pill',c.id))+(page==='port'&&!local?btn('接委託','missionBoard','gold',c.id):'')+'</div>'+
+ '<div class="qiSkillBadge"><b>✦ '+Engine.SKILLS[tailAbility[c.o.star]]+'</b><small>'+Engine.SKILL_DESC[tailAbility[c.o.star]]+'</small></div>'+detail+'<div class="row">'+back+btn('取名字','rename','pill',c.id)+(born||first?'':btn('送給朋友','share','pill',c.id))+(page==='port'&&!local?btn('接委託','missionBoard','gold',c.id):'')+(!born&&missionSelectValid(st,'outing','outing',[c.id],Date.now())?btn('自由出遊','missionDetail','gold','outing|outing|'+c.id):!born&&missionOutingToday(missionBook(),c.id)?'<small>今天已出遊 ✦</small>':'')+'</div>'+
  (born?'<div class="row">'+(st.port.length>=10?jump('前往星願箱','box','gold'):btn('再玩一球','close',cue?'pill':'gold')+cue)+'</div>':''),born?'profile born':'profile',portDetail?clearPortPreview:born?()=>setMusicScene(page):null);
+ $('modal').dataset.profileCat=String(c.id);
  if(portDetail)mountPortCatPreview(c);
  if(born)setMusicScene('birth');
  if(born)setTimeout(()=>{if(q('.profile.born'))voice('kitten',c.o,true)},570)
@@ -3277,8 +3439,46 @@ function mapView(){
 
 
 // workshop.js
-let mixID='',knead=0;
+
+let weavePage='weave',weaveColor=0,weaveCatId='';
+const weaveStyles='<style>.weave-tabs{display:flex;gap:9px;margin:8px 0 16px}.weave-tabs button{flex:1;min-height:44px}.weave-tabs .chosen{background:#f1d0a1;color:#65413e}.weave-board{width:min(100%,680px);margin:auto;padding:14px;border:1px dashed #c5a28c;border-radius:19px;background:#fff6e5;box-shadow:0 3px 0 #c58c6942;color:#634749}.weave-board h3{margin:9px 0 5px}.weave-board p{line-height:1.55;margin:7px 0;font-size:13px}.weave-swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.weave-swatches button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:51px;padding:5px;white-space:normal;border:1px solid #d9b89c;border-radius:12px;background:#fff9ec;box-shadow:none;font-size:11px;color:#624647}.weave-swatch{display:inline-block;width:17px;height:17px;border-radius:50%;background:var(--fur);border:1px solid #88695f55;box-shadow:inset 0 0 2px #fff}.weave-swatches .chosen{outline:2px solid #c88d61;background:#ffecc9}.weave-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.weave-card{display:flex;min-width:0;flex-direction:column;padding:8px;align-items:center;justify-content:space-between;background:#fff9ee;border:1px solid #dfbfa5;border-radius:15px;box-shadow:0 2px 5px #89563d16;min-height:135px;text-align:center}.weave-card svg{height:51px;width:70px;max-width:80%}.weave-card b{font-size:14px}.weave-card small{font-size:11px;color:#876e68;margin:4px 0}.weave-card button{font-size:12px;min-height:40px;padding:5px 10px;width:100%;margin-top:5px}.weave-card button:disabled{opacity:.60;cursor:default}.weave-roster{display:flex;gap:6px;overflow-x:auto;padding:7px 2px}.weave-cat{min-width:82px;display:flex;align-items:center;flex-direction:column;gap:4px;background:#fff8e8;border:1px solid #ddbaa2;border-radius:12px;padding:3px 6px;color:#674949;font-size:12px}.weave-cat img{width:55px;height:55px}.weave-cat.chosen{outline:2px solid #c38a64}.weave-equipped{display:flex;align-items:center;gap:8px;padding:8px;border:1px dashed #d4b89e;background:#f9ebcd;border-radius:13px;font-size:13px}.weave-equipped svg{width:55px;height:40px}.weave-items{max-height:45vh;overflow:auto}.weave-foot{font-size:11px!important;color:#917167}.weave-room-modal .weave-board{padding:9px}.weave-room-modal .weave-items{max-height:36vh}@media(min-width:600px){.weave-swatches{grid-template-columns:repeat(6,1fr)}.weave-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>';
+function weaveIcon(recipe,color){
+ const r=typeof recipe==='string'?weaveRecipe(recipe):recipe,c=WEAVE_COLORS[color]||WEAVE_COLORS[0],f=c.hex,d=c.dark;
+ let shape=r?.kind===1?'<path d="M40 27Q11 5 10 25Q3 47 40 36M44 27Q74 5 75 25Q82 47 44 36Z" fill="'+f+'"/><rect x="36" y="22" width="11" height="16" rx="5" fill="'+d+'"/>':r?.kind===2?'<ellipse cx="42" cy="27" rx="32" ry="12" fill="'+f+'"/><ellipse cx="42" cy="27" rx="23" ry="6" fill="#fff4dd"/><circle cx="42" cy="39" r="7" fill="#e4be78"/>':r?.kind===3?'<path d="M11 20Q42 5 73 20L69 31Q41 44 15 31Z" fill="'+f+'"/><path d="M36 32l-2 19 11 4 4-23M48 31l7 20 10-5-5-17" fill="'+f+'"/><path d="M34 48l10 3m10-2 10-5" stroke="'+d+'"/>':'<path d="M12 16Q42 40 72 16" fill="none" stroke="'+d+'" stroke-width="5"/><path d="M42 30l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1Z" fill="'+f+'"/>';
+ return '<svg viewBox="0 0 84 62" aria-hidden="true" stroke="'+d+'" stroke-width="1.6" stroke-linejoin="round">'+shape+'</svg>'
+}
+function weavePersist(w){
+ if(!w)return false;const next={...st,weaving:w};if(!commitSave(next))return false;st=next;if(window.mewRoom)window.mewRoom.wear=Object.fromEntries(st.home.map(c=>[c.id,weaveAppearance(st,c.id)]));hud();return true
+}
+function weaveFurInventory(w){
+ return '<div class="weave-swatches" aria-label="選擇編織色系">'+WEAVE_COLORS.map((c,i)=>'<button type="button" class="'+(weaveColor===i?'chosen':'')+'" data-weave-color="'+i+'" aria-pressed="'+(weaveColor===i)+'"><span class="weave-swatch" style="--fur:'+c.hex+'"></span><b>'+c.name+'</b><small>'+w.fur[i]+' 撮</small></button>').join('')+'</div>'
+}
+function weaveWorkshopUI(){
+ const root=$('panel'),w=weavingFor(st);
+ root.innerHTML=weaveStyles+title('星願編織屋','把掉落的小小毛絮，織成每天相伴的衣飾。')+'<div class="weave-tabs"><button type="button" class="gold chosen" id="weaveNewTab">編織衣飾</button><button type="button" class="pill" id="weaveBallTab">原毛球工坊</button></div><section class="weave-board"><h3>彩色毛絮袋</h3><p>小屋夥伴會自然掉毛，摸摸牠也會收集同色系的毛絮。這是衣飾專用的材料，與彈珠纖維、星塵毛球分開。</p>'+weaveFurInventory(w)+'<h3>選一個小配件</h3><div class="weave-cards">'+WEAVE_RECIPES.map(r=>{const has=w.items.some(i=>i.recipe===r.id&&i.color===weaveColor),enough=w.fur[weaveColor]>=r.cost;return '<article class="weave-card">'+weaveIcon(r,weaveColor)+'<b>'+r.name+'</b><small>'+r.cost+' 撮 · '+WEAVE_COLORS[weaveColor].name+'</small><button type="button" class="'+(has?'pill':'gold')+'" data-weave-craft="'+r.id+'" '+(has||!enough?'disabled':'')+'>'+(has?'已編好':enough?'開始編織':'毛絮不足')+'</button></article>'}).join('')+'</div><p class="weave-foot">同款同色只需編織一次；每件配件可換給不同夥伴試戴。</p><div class="row"><button type="button" id="weaveOpenWardrobe" class="gold">我的衣飾 '+w.items.length+'</button>'+jump('回小屋','home','pill')+'</div></section>';
+ $('weaveBallTab').onclick=()=>{weavePage='balls';workshop()};
+ root.querySelectorAll('[data-weave-color]').forEach(b=>b.onclick=()=>{weaveColor=+b.dataset.weaveColor;weaveWorkshopUI()});
+ root.querySelectorAll('[data-weave-craft]').forEach(b=>b.onclick=()=>{const r=weaveRecipe(b.dataset.weaveCraft);if(!weavePersist(weaveCraft(st,r.id,weaveColor)))return toast('毛絮不夠，或已編好這款衣飾。');fx('cloth2',.68);fx('confirmation_002');toast(WEAVE_COLORS[weaveColor].name+'・'+r.name+' 完成！');weaveWorkshopUI()});
+ $('weaveOpenWardrobe').onclick=()=>wardrobeRoom()
+}
+function wardrobeRoom(){
+ // Snapshot is always read fresh. Every craft and equip runs through the same save boundary.
+ const w=weavingFor(st),cats=st.home.filter(c=>!missionIsAway(c.id,st)),c=cats.find(c=>c.id===weaveCatId)||cats[0];weaveCatId=c?.id||'';
+ const selected=w.items.find(i=>i.id===w.equipped[weaveCatId]);
+ let html=weaveStyles+title('星願衣櫥','選一位夥伴，把毛絮編成的小衣飾穿上吧。')+'<section class="weave-board">'+(c?'<div class="weave-roster">'+cats.map(cat=>'<button type="button" data-weave-cat="'+safe(cat.id)+'" class="weave-cat '+(cat.id===c.id?'chosen':'')+'">'+portrait(cat.o,54)+'<b>'+safe(cat.name)+'</b></button>').join('')+'</div><div class="weave-equipped">'+(selected?weaveIcon(selected.recipe,selected.color)+'<span>正在穿戴：'+weaveRecipe(selected.recipe).name+'</span><button type="button" class="pill" id="weaveRemove">取下</button>':'<span>目前沒有穿戴衣飾</span>')+'</div>':'<p>先在小屋迎接一位星糰喵，再幫牠挑配件吧。</p>')+'<h3>我的編織衣飾</h3><div class="weave-cards weave-items">'+(w.items.length?w.items.map(i=>{const r=weaveRecipe(i.recipe),holder=Object.keys(w.equipped).find(k=>w.equipped[k]===i.id),own=holder&&findCat(holder);return '<article class="weave-card">'+weaveIcon(r,i.color)+'<b>'+r.name+'</b><small>'+WEAVE_COLORS[i.color].name+(own?' · '+safe(own.name):'')+'</small><button type="button" class="gold" data-weave-equip="'+safe(i.id)+'" '+(!c||selected?.id===i.id?'disabled':'')+'>'+(selected?.id===i.id?'已穿戴':'試戴')+'</button></article>'}).join(''):'<p>還沒織任何衣飾，先到編織屋做一件吧！</p>')+'</div><div class="row">'+(page==='home'?btn('回小屋看試戴','close','gold')+jump('去編織屋','yarn','pill'):jump('回小屋看試戴','home','gold')+btn('關閉','close','pill'))+'</div></section>';
+ popup(html,'wide weave-room-modal');
+ const root=$('modal');
+ root.querySelectorAll('[data-weave-cat]').forEach(b=>b.onclick=()=>{weaveCatId=b.dataset.weaveCat;wardrobeRoom()});
+ root.querySelectorAll('[data-weave-equip]').forEach(b=>b.onclick=()=>{if(weavePersist(weaveEquip(st,weaveCatId,b.dataset.weaveEquip))){fx('confirmation_002',.42);wardrobeRoom()}});
+ const remove=$('weaveRemove');if(remove)remove.onclick=()=>{if(weavePersist(weaveEquip(st,weaveCatId,null)))wardrobeRoom()};
+}
 function workshop(){
+ if(weavePage==='weave')return weaveWorkshopUI();
+ legacyWorkshop();const tabs=document.createElement('div');tabs.className='weave-tabs';tabs.innerHTML=weaveStyles+'<button type="button" class="pill" id="weaveNewTab">編織衣飾</button><button type="button" class="gold chosen">原毛球工坊</button>';
+ $('panel').insertBefore(tabs,$('panel').children[1]||null);$('weaveNewTab').onclick=()=>{weavePage='weave';workshop()}
+}
+let mixID='',knead=0;
+function legacyWorkshop(){
  let c=st.home.find(z=>z.id===mixID)||st.home[0];mixID=c?.id||'';
  $('panel').innerHTML=title('毛球工坊','每 3 撮星塵毛，可以搓成 1 顆帶有夥伴配色的毛球。')+
  '<div class="bench"><div id="wool">'+icon('yarn')+'</div><div><h2>星塵毛　'+st.fluff+' 撮</h2><p>'+(st.infused?'下一球會優先選用「'+lookName(st.infused)+'」的色彩。':c?'選一位夥伴，讓新毛球帶上牠的顏色，實際配色仍受星球限制。':'小屋的夥伴會自然掉毛，摸摸牠也能獲得星塵毛。')+'</p>'+
@@ -3440,7 +3640,7 @@ let lastPet=-1e4,roomAssets=null;
 function loadRoomAssets(){
  if(roomAssets)return roomAssets;
  roomAssets=Promise.all([
-  fetch('./src/room.html?v=079perf1').then(r=>{if(!r.ok)throw Error('room HTML');return r.text()}),
+  fetch('./src/room.html?v=080weave1').then(r=>{if(!r.ok)throw Error('room HTML');return r.text()}),
   fetch('./assets/models/cat.glb').then(r=>{if(!r.ok)throw Error('room model');return r.arrayBuffer()})
  ]).catch(e=>{roomAssets=null;throw e});
  return roomAssets
@@ -3455,15 +3655,19 @@ function partyView(){
  '<div class="grid miniParty">'+catButtons(st.home,'profile')+'</div><div class="row">'+jump('去星願港','port','gold')+btn('回小屋','close','pill')+'</div>','wide')
 }
 async function home(){
- if(!st.home.length){
+ // The protected first child visits the room magically without changing residence or rewards.
+ const visitor=st.port.find(c=>isFirstChild(c)&&!missionIsAway(c.id,st)&&!st.home.some(x=>x.id===c.id));
+ if(!st.home.length&&!visitor){
   $('panel').innerHTML=title('星願小屋　0 / 3')+'<div class="empty">'+portrait(base,198)+'<h3>誰會是第一位室友？</h3>'+(st.port.length?jump('去星願港挑一隻','port','gold'):firstCompanionLink())+'</div>';return
  }
- const roster=[...st.home.filter(isFirstChild).slice(0,1),...st.home.filter(c=>!isFirstChild(c)).slice(0,3)].map(c=>({...c,o:{...c.o,dot:0},bodySize:bodyScaleFor(c.o)}));
- window.mewRoom={roster,fx,voice,purr,playSound,vol,gains,audio:ac,start(){audioStart();return ac},sync(){setLevels();persist()},party:partyView,settings:routeHub,guide:qiRoomGuide,
+ const available=[...st.home.filter(c=>!missionIsAway(c.id,st)),...(visitor?[visitor]:[])];
+ if(!available.length){$('panel').innerHTML=title('星願小屋','小旅人正在自由出遊，原本的床位仍為牠保留。')+'<div class="empty">'+catButtons(st.home,'profile')+jump('查看旅途','box','gold')+jump('去星願港','port','pill')+'</div>';return}
+ const roster=[...available.filter(isFirstChild).slice(0,1),...available.filter(c=>!isFirstChild(c)).slice(0,3)].map(c=>({...c,o:{...c.o,dot:0},bodySize:bodyScaleFor(c.o)}));
+ window.mewRoom={roster,fx,voice,purr,playSound,vol,gains,audio:ac,start(){audioStart();return ac},sync(){setLevels();persist()},party:partyView,settings:routeHub,guide:qiRoomGuide,wardrobe:wardrobeRoom,wear:Object.fromEntries(roster.map(c=>[c.id,weaveAppearance(st,c.id)])),
  pet(id){
   let c=findCat(id),now=performance.now();
-  if(page!=='home'||!c||now-lastPet<1600)return;
-  lastPet=now;c.bond=Math.min(100,c.bond+1);st.fluff=Math.min(99,st.fluff+1);save();toast(c.name+'　星塵毛 +1',950)
+  if(page!=='home'||!c||!st.home.some(z=>z.id===id)||missionIsAway(id,st)||now-lastPet<1600)return;
+  lastPet=now;const color=weaveColorFor(c.o),draft={...st,home:st.home.map(z=>z.id===id?{...z,bond:Math.min(100,z.bond+1)}:z),fluff:Math.min(99,st.fluff+1),weaving:weaveShed(st,[c],1)};if(commitSave(draft)){st=draft;hud();toast(c.name+'　'+WEAVE_COLORS[color].name+'毛絮 +1',950)}
  }};
  const visit=window.mewRoom;
  $('panel').innerHTML=title('星願小屋','正在準備小屋…')+jump('回彈珠檯','pin','pill');
@@ -3545,7 +3749,7 @@ function clearPortPreview(){
 async function mountPortCatPreview(c){
  clearPortPreview();
  const stage=$('portPreviewStage'),turn=$('portPreviewTurn');if(!stage||!turn)return;
- const visit={newborn:c.id,preview:true,roster:[{...c,o:{...c.o,dot:0},whiskGene:c.o.whiskLength,earGene:c.o.earSize,bodySize:bodyScaleFor(c.o)}],
+ const visit={newborn:c.id,preview:true,wear:{[c.id]:weaveAppearance(st,c.id)},roster:[{...c,o:{...c.o,dot:0},whiskGene:c.o.whiskLength,earGene:c.o.earSize,bodySize:bodyScaleFor(c.o)}],
   fx,voice,purr,playSound,vol,gains,audio:ac,start(){audioStart();return ac},sync(){setLevels()},party(){},pet(){}};
  const token={visit,stage};portPreview=token;window.mewRoom=visit;
  const current=()=>portPreview===token&&stage.isConnected;
@@ -5826,8 +6030,83 @@ const creek=(()=>{
   else if(t-lastDraw<50)return;
   artwork.paint(s,gameTime,gesture?.line);syncSkillButton();lastDraw=t
  }
- return {visit,cancel,active,roundActive:()=>!!(s&&(s.running||s.intro||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill}
+ return {visit,cancel,active,followerId:()=>s?.follower?.id,roundActive:()=>!!(s&&(s.running||s.intro||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill}
 })();
+
+
+// firstchild-companion.js
+// A visual companion only: derives identity from the canonical protected cat.
+let firstChildCompanionFrame=0,firstChildCompanionRoot=null,firstChildCompanionObserver=null;
+let firstChildCompanionSignature='',firstChildSpriteKey='',firstChildResident=null;
+function queueFirstChildCompanion(){
+ if(!firstChildCompanionObserver){
+  firstChildCompanionObserver=new MutationObserver(queueFirstChildCompanion);
+  firstChildCompanionObserver.observe(document.body,{childList:true});
+  for(const id of ['panel','cover','modal','field']){
+   const el=$(id);if(el)firstChildCompanionObserver.observe(el,{childList:id==='panel'||id==='modal',attributes:id==='cover'||id==='field',attributeFilter:id==='cover'?['hidden']:id==='field'?['class']:undefined})
+  }
+  window.addEventListener('resize',queueFirstChildCompanion,{passive:true});
+  document.addEventListener('visibilitychange',queueFirstChildCompanion)
+ }
+ if(!firstChildCompanionFrame)firstChildCompanionFrame=requestAnimationFrame(()=>{firstChildCompanionFrame=0;updateFirstChildCompanion()})
+}
+function updateFirstChildCompanion(){
+ const c=[...st.home,...st.port].find(isFirstChild);
+ const blocked=!c||missionIsAway(c.id,st)||st.pendingBirth||document.hidden||$('qiOpening')||q('.planetRide');
+ // The 3D room and actual in-field follower are authoritative seats.
+ const modalOpen=!$('cover').hidden;
+ const fieldSelected=page==='pin'&&creek.active()&&creek.followerId()===c?.id;
+ const resident=page==='port'&&!modalOpen&&c?[...document.querySelectorAll('.portGarden .portCat')].find(el=>el.dataset.v===String(c.id)):null;
+ const portraitInModal=modalOpen&&$('modal').dataset.profileCat===String(c?.id);
+ const actual3D=window.mewRoom?.roster?.some(x=>x.id===c?.id);
+ const hide=blocked||page==='home'||fieldSelected||actual3D||portraitInModal;
+ const route=page+'|'+(modalOpen?$('modal').className+'|'+($('modal').querySelector('h2')?.textContent||''):'');
+ if(firstChildResident!==resident){
+  firstChildResident?.classList.remove('firstchild-arrival');
+  firstChildResident=resident;
+  if(resident&&!hide)resident.classList.add('firstchild-arrival');
+ }
+ if(hide||resident){
+  if(firstChildCompanionRoot)firstChildCompanionRoot.hidden=true;
+  firstChildCompanionSignature=resident&&!hide?'resident:'+route:'';
+  return
+ }
+ if(!firstChildCompanionRoot){
+  const el=document.createElement('aside');el.id='firstChildCompanion';el.setAttribute('aria-hidden','true');
+  el.innerHTML='<div class="fcPortal"></div><div class="fcCat"><img class="fcOpen" alt=""><img class="fcBlink" alt=""><img class="fcWag" alt=""><span class="fcSleep">z z</span></div><span class="fcSpark">✦</span>';
+  document.body.append(el);firstChildCompanionRoot=el
+ }
+ const el=firstChildCompanionRoot,key=JSON.stringify([c.id,c.o]);
+ if(key!==firstChildSpriteKey){
+  el.querySelector('.fcOpen').src=portSprite(c);
+  el.querySelector('.fcBlink').src=portSprite(c,true);
+  el.querySelector('.fcWag').src=portSprite(c,false,true);
+  firstChildSpriteKey=key
+ }
+ let anchor='page',left='',top='',size='';
+ if(modalOpen){
+  const r=$('modal').getBoundingClientRect();
+  anchor='modal';left=Math.round(r.left+5)+'px';top=Math.round(r.top+2)+'px';size='34px'
+ }else if(page==='pin'){
+  anchor='field';
+  if(creek.active()){
+   const l=$('threadBag').getBoundingClientRect(),r=$('rest').getBoundingClientRect();
+   const board=$('field').getBoundingClientRect(),space=l.top;
+   // The illustrated timer occupies the center-right gap; use the foliage above the HUD.
+   if(l.width&&r.width&&space>=20){size=Math.min(34,space-2)+'px';left=Math.round(board.left+(board.width-parseFloat(size))/2)+'px';top=Math.round(l.top-parseFloat(size)-1)+'px'}
+   else{el.hidden=true;firstChildCompanionSignature='';return}
+  }else{
+   const board=$('game').getBoundingClientRect();left=Math.round(board.left+6)+'px';top=Math.round(board.top+3)+'px';size='36px'
+  }
+ }
+ el.dataset.anchor=anchor;el.style.left=left;el.style.top=top;el.style.setProperty('--fcSize',size);
+ el.hidden=false;
+ const signature=key+'|'+route+'|'+anchor;
+ if(firstChildCompanionSignature!==signature){
+  firstChildCompanionSignature=signature;
+  el.classList.remove('fcArrive');void el.offsetWidth;el.classList.add('fcArrive')
+ }
+}
 
 
 // ready.js
@@ -5862,6 +6141,17 @@ try{init();qiOpening(false)}catch(e){
  $('retry').hidden=false
 }
 
+// Original narration text and scene timing (Qi-zh-TW.srt, 25 seconds).
+// The final quote is already printed on the finished film; keep it accessible
+// without painting a redundant second copy over the original storybook banner.
+const qiOpeningCaptions=[
+ [0.50,4.45,'第一顆星亮起時，祈也醒了。'],
+ [5.25,9.55,'窗邊，一個孩子許了願。\n「希望阿嬤不再孤單。」'],
+ [10.30,14.55,'祈把這個小小的願望，\n織進了五色毛線裡。'],
+ [15.25,19.55,'從那天起，阿嬤的窗邊，\n多了一隻星糰喵。'],
+ [20.65,24.85,'讓每一個心願，都有溫柔相伴。',true]
+];
+
 // A temporary modal keeps the game and the settings panel intact during playback.
 function qiOpening(replay){
  if($('qiOpening'))return;
@@ -5872,27 +6162,41 @@ function qiOpening(replay){
  layer.innerHTML=`<div class="qiBook">
   <section class="qiChoice">
    <h1>星糰喵<span> ✦ </span>星願奇蹟</h1>
-   <p>SWL 原創虛構故事 · AI 輔助製作<br>進度存在此瀏覽器，換裝置前請先匯出。</p>
-   <div><button id="qiMusic">♫ 開啟音樂</button><button id="qiSilent">靜音進入</button></div>
+   <p class="qiStory">傳說心願會化成發亮的毛線。<br>祈說，下一隻星糰喵，正在等你。</p>
+   <p class="qiDisclaimer">SWL 原創虛構故事・AI 輔助製作<br>進度存於此瀏覽器，換裝置前請先匯出。</p>
+   <div class="qiDecisions"><button id="qiMusic">♫ 開啟音樂</button><button id="qiSilent">靜音進入</button></div>
   </section>
+  <div class="qiCaptionBox" aria-hidden="true" hidden><span class="qiCaptionWords"></span></div>
+  <div class="qiCaptionRead" aria-live="polite" aria-atomic="true"></div>
   <aside role="status" hidden>影片暫時無法播放，請點選跳過。</aside>
   <button id="qiSkip" hidden>跳過 ›</button>
  </div><div class="qiMist">✦　 ⋆　 ✧　 ✦</div>`;
  document.body.append(layer);syncFrames();
  const book=layer.firstElementChild,skip=$('qiSkip'),message=book.querySelector('aside');
+ const caption=book.querySelector('.qiCaptionBox'),captionText=caption.firstElementChild,captionRead=book.querySelector('.qiCaptionRead');
+ let currentCue=null;
+ function updateCaption(){
+  if(!video||closing)return;
+  const cue=qiOpeningCaptions.find(([from,to])=>video.currentTime>=from&&video.currentTime<to)||null;
+  if(cue===currentCue)return;
+  currentCue=cue;caption.hidden=!cue||!!cue[3];
+  captionText.textContent=cue&&!cue[3]?cue[2]:'';
+  captionRead.textContent=cue?cue[2]:'';
+ }
+ function clearCaption(){currentCue=null;caption.hidden=true;captionText.textContent='';captionRead.textContent=''}
  let video=null,closing=false,watchdog=null;const canSkip=replay||st.openingSeen===true;
  const block=e=>{if(e.key==='Escape'){e.preventDefault();if(!skip.hidden)finish()}e.stopPropagation()};
  layer.addEventListener('keydown',block);
  layer.oncancel=e=>{e.preventDefault();if(!skip.hidden)finish()};
  if(layer.showModal)layer.showModal();else layer.setAttribute('open','');
  function release(){
-  clearTimeout(watchdog);if(!video)return;
-  video.onplaying=video.onerror=video.onended=video.onwaiting=video.onstalled=null;
+  clearTimeout(watchdog);clearCaption();if(!video)return;
+  video.onplaying=video.onerror=video.onended=video.onwaiting=video.onstalled=video.ontimeupdate=video.onseeked=null;
   video.pause();video.removeAttribute('src');video.load();video.remove();video=null
  }
  function finish(){
   if(closing)return;
-  closing=true;skip.disabled=true;
+  closing=true;clearCaption();skip.disabled=true;
   if(!replay){st.openingSeen=true;persist()}
   const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?40:440;
   layer.classList.add('qiTurn');fx('bookFlip1',.42);
@@ -5917,9 +6221,10 @@ function qiOpening(replay){
   video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
   video.setAttribute('aria-label','祈與星願之書。讓每一個心願，都有溫柔相伴。');
   book.prepend(video);
-  const failed=()=>{if(!closing){message.hidden=false;skip.hidden=false}};watchdog=setTimeout(failed,14000);
+  const failed=()=>{if(!closing){clearCaption();message.hidden=false;skip.hidden=false}};watchdog=setTimeout(failed,14000);
   video.onerror=failed;const waiting=()=>{clearTimeout(watchdog);watchdog=setTimeout(failed,10000)};video.onwaiting=video.onstalled=waiting;
-  video.onplaying=()=>{clearTimeout(watchdog);message.hidden=true;video.classList.add('qiPlaying')};
+  video.onplaying=()=>{clearTimeout(watchdog);message.hidden=true;video.classList.add('qiPlaying');updateCaption()};
+  video.ontimeupdate=video.onseeked=updateCaption;
   video.onended=finish;
   video.src='./assets/video/Mewlumi-Qi-Opening.mp4';
   try{video.play()?.catch(failed)}catch{failed()}

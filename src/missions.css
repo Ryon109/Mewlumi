@@ -10,3 +10,15 @@
 .missionCat img{display:block;width:clamp(54px,18vw,76px);height:auto;max-width:100%;object-fit:contain}
 .missionCat b{width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:12px}.missionCat .missionWish{max-width:100%;white-space:nowrap;font-size:10px;padding:2px 4px}.missionCat .missionEligibility{width:100%;text-align:center;white-space:normal;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
 @media(max-width:760px) and (orientation:portrait){.missionModal:has(#missionCats) .missionHero{height:clamp(90px,13dvh,120px)}.missionModal:has(#missionCats) .missionBasket{min-height:112px;margin:8px auto}.missionModal:has(#missionCats) .missionBasketInside{min-height:64px}.missionModal:has(#missionCats) .missionDialogue{padding:8px}.missionModal:has(#missionCats) .missionDialogue p{font-size:13px}.missionModal:has(#missionCats) .missionRequirement{padding:6px;line-height:1.7;font-size:13px}.missionModal:has(#missionCats) .missionMatchStatus{font-size:12px;margin:3px 0}.missionModal:has(#missionCats) .row:last-child{position:sticky;bottom:-16px;z-index:4;background:linear-gradient(#fff1d8e8,#fff1d8);padding:5px 0 8px;margin:8px 0 0;border-top:1px dashed #d9b78d}}
+/* Freestanding outings: a distinct, obvious entry before any NPC adoption. */
+.outingNotice{display:grid;gap:7px;background:linear-gradient(145deg,#f5edd4,#dce6cf);border:1px solid #b2bd92;border-radius:16px;padding:12px;margin:10px 0;color:#52664e;text-align:left}
+.outingNotice strong{font-size:16px}.outingNotice small{font-size:13px;line-height:1.5}.outingNotice button{min-height:44px;margin:0}
+.portGardenFoot .outingLeaf{background:linear-gradient(#f9f3d7,#d2dfb8);padding-inline:10px;color:#4e6451;border-color:#eef1cd}
+@media(max-width:400px){.portGardenFoot .portLeaf{padding-inline:7px;font-size:clamp(11px,3.5vw,13px);white-space:nowrap}}
+
+/* 星願箱 — original 9:16 felt-and-cut-paper mailbox illustration. */
+#panel:has(.missionInbox){padding:0;max-width:540px;align-content:start;background:#f3ddc4;overflow-x:hidden}
+#panel .missionInbox{box-sizing:border-box;min-height:100%;border-radius:0;padding:clamp(205px,74%,400px) 16px 22px;background:#f3ddc4 url('../assets/images/starwish-mailbox.webp') center top/100% auto no-repeat}
+#panel .missionInbox .title{background:transparent}
+#panel .missionInbox .missionLetters{background:#fff5e76e;border-radius:13px;padding:8px}
+@media(min-width:650px){#panel:has(.missionInbox){max-width:540px}}

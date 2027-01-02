@@ -1,4 +1,4 @@
-const navItems=[['pin','星球'],['port','星願港'],['home','小屋'],['yarn','毛球工坊'],['box','星願箱']];
+const navItems=[['pin','星球'],['port','星願港'],['home','小屋'],['yarn','編織屋'],['box','星願箱']];
 let page='pin',homeID=null,task=null,closeTask=null,toastTime,roll=0,restoreData=null,storyTimer=0,slide=0;
 const btn=(txt,act,cl='',value='')=>'<button class="'+cl+'" data-act="'+act+'" data-v="'+safe(value)+'">'+txt+'</button>';
 const jump=(title,key,cl='')=>btn(title,'go',cl,key);
@@ -10,16 +10,16 @@ function hud(){
  if(onField)$('resources').replaceChildren();
  else $('resources').innerHTML=[['yarn',st.balls,'星塵毛球','yarn'],['fluff',st.fluff,'星塵毛','yarn'],['gem',st.boxes,'星願碎片','map']].map(([i,n,h,k])=>'<button title="'+h+'" data-act="'+(k==='map'?'map':'go')+'" data-v="'+k+'">'+icon(i)+'<span>'+h+'</span><b>'+n+'</b></button>').join('');
  q('nav').innerHTML=navItems.map(([k,n])=>jump(icon(k)+n+(k==='port'?'<small>'+(st.port.length||'')+'</small>':k==='box'&&st.missionBook?.cards.some(r=>!r.read)?'<small>✦</small>':''),k,page===k?'on':'')).join('');
- if(page==='pin'&&!onField)meter()
+ if(page==='pin'&&!onField)meter();queueFirstChildCompanion()
 }
 function popup(html,cls='',callback=null){
- closeModal(false);if(typeof creek!=='undefined')creek.cancel();closeTask=callback;$('modal').className=cls;$('modal').innerHTML=btn(icon('close'),'close','x')+html;$('cover').hidden=false;
- $('modal').scrollTop=0;q('#modal .x').setAttribute('aria-label','關閉');cancelInputs();syncFrames()
+ closeModal(false);if(typeof creek!=='undefined')creek.cancel();closeTask=callback;$('modal').className=cls;delete $('modal').dataset.profileCat;$('modal').innerHTML=btn(icon('close'),'close','x')+html;$('cover').hidden=false;
+ $('modal').scrollTop=0;q('#modal .x').setAttribute('aria-label','關閉');cancelInputs();syncFrames();queueFirstChildCompanion()
 }
 function closeModal(resume=true){
  if(resume&&$('modal').classList.contains('recipeLock'))return;
  clearTimeout(storyTimer);if(closeTask)closeTask();closeTask=null;$('cover').hidden=true;$('modal').innerHTML='';task=null;
- if(resume)syncFrames()
+ if(resume)syncFrames();queueFirstChildCompanion()
 }
 function go(k){
  if(st.pendingBirth&&k!=='pin')return;
@@ -33,7 +33,7 @@ function go(k){
  else if(k==='port')port();
  else if(k==='yarn')workshop();
  else if(k==='box')missionInbox();
- syncFrames()
+ syncFrames();queueFirstChildCompanion()
 }
 function catButtons(list,act,sel=[],emptyText=''){
  return list.map(c=>btn(portrait(c.o,120)+'<b>'+safe(c.name)+'</b>'+(isFirstChild(c)?'<span class="firstChildBadge">✦ 初願之子</span>':'')+'<small>'+safe(lookName(c.o))+'</small>',act,'tile '+(sel.includes(c.id)?'chosen':''),c.id)).join('')||'<p>'+emptyText+'</p>'

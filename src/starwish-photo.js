@@ -8,6 +8,7 @@ const scenes=Object.freeze({
   milu:{name:'麵包師米露',title:'重新亮起的烤爐',crop:[523,126,201,208],colors:['#9b593c','#e9b077','#684133'],caption:'烤爐又暖起來了，還有一個小小的麵包監工。',letter:'今天烤了第一盤麵包。牠盯著烤爐不肯走，好像知道我終於肯重新開始了。',stamp:'♨',place:'暖暖麵包坊'},
   mori:{name:'木匠森爺爺',title:'窗邊的空椅子',crop:[104,692,207,177],colors:['#754f3b','#c99e7a','#493730'],caption:'窗邊的椅子不再空著了。',letter:'今天有小傢伙把木屑弄得到處都是。真奇怪，屋子亂了，心裡倒是沒有那麼空了。',stamp:'❋',place:'森爺爺的木屋'},
   lulu:{name:'小旅人露露',title:'山丘另一邊',crop:[512,632,203,224],colors:['#78805e','#c7bc92','#525b47'],caption:'我們一起看見了山丘另一邊的日出！',letter:'本來走到山腳就想回家，結果牠一直往前看。我們終於一起看見了那片金黃色的天空！',stamp:'✳',place:'日出山丘'},
+  outing:{name:'自由小旅人',title:'自由出遊',colors:['#879e89','#edcf9d','#586957'],caption:'一封從秘密小徑寄來的旅途信。',letter:'在新的風景裡發現了一點點幸福。',stamp:'✦',place:'初願星'},
   noah:{name:'燈塔守護者諾亞',title:'為誰點亮的燈',crop:[92,1270,190,195],colors:['#736a58','#b19d7c','#353b52'],caption:'今晚燈塔又亮了，回家的人不再迷路。',letter:'牠們安靜地守在燈塔旁，陪我看著遠遠的船。我第一次覺得，點亮一盞燈也能是一件很幸福的事。',stamp:'✦',place:'晚星燈塔'}
 });
 function hash(v){let h=2166136261;for(const c of String(v))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
@@ -31,7 +32,8 @@ const stages={
  milu:{x:.694,y:.841,span:.47,depth:.09},
  mori:{x:.694,y:.845,span:.39,depth:.088},
  lulu:{x:.677,y:.819,span:.49,depth:.11},
- noah:{x:.690,y:.845,span:.49,depth:.10}
+ noah:{x:.690,y:.845,span:.49,depth:.10},
+ outing:{x:.694,y:.845,span:.48,depth:.10}
 };
 function positions(id,n){
  const s=stages[id],x=s.x,y=s.y,d=s.span,z=s.depth;
@@ -42,7 +44,7 @@ function positions(id,n){
  return [{x:x-d*.32,y:y-z,width:103},{x,y:y-z*1.06,width:101},{x:x+d*.32,y:y-z*.9,width:106},{x:x-d*.19,y,width:121},{x:x+d*.20,y:y+z*.06,width:121}];
 }
 function grain(g,W,H,seed){let n=seed||1;for(let i=0;i<16000;i++){n=(Math.imul(n,1664525)+1013904223)>>>0;let x=n%W;n=(Math.imul(n,1664525)+1013904223)>>>0;let y=n%H;g.fillStyle=i%2?'#fff6df06':'#4d2e2806';g.fillRect(x,y,1,1)}}
-async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',spriteRenderer=root.MewlumiPhotoSprite,scaleFor=()=>1,lightingEnabled=true}={}){
+async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',spriteRenderer=root.MewlumiPhotoSprite,scaleFor=()=>1,lightingEnabled=true,lightingScene=receipt.missionId}={}){
  if(!receipt?.cats?.length||receipt.cats.length>5||!scenes[receipt.missionId]||!spriteRenderer||!root.MewlumiPhotoLight)throw new Error('Invalid postcard renderer input');
  const W=960,H=720;canvas.width=W;canvas.height=H;const g=canvas.getContext('2d');
  const image=await img(sceneArt||assetRoot+assets[receipt.missionId]);cover(g,image,0,0,W,H);
@@ -58,7 +60,7 @@ async function draw(canvas,receipt,{sceneArt,assetRoot='./assets/images/',sprite
    jitterX=((seed>>>4)%9)-4,jitterY=((seed>>>8)%7)-3,x=p.x*W+jitterX,y=p.y*H+jitterY;
   // Local surface color is captured before ANY cats are composited.
   const surface=root.MewlumiPhotoLight.sampleSurface(g,x,y,w),
-   lighting={...root.MewlumiPhotoLight.forScene(receipt.missionId,surface,lightingEnabled),texture};
+   lighting={...root.MewlumiPhotoLight.forScene(lightingScene,surface,lightingEnabled),texture};
   const f=spriteRenderer.render(cat,pose,seed,{flip,lighting}),ht=w*f.canvas.height/f.canvas.width;
   entries.push({cat,p,pose,seed,f,w,ht,x,y,lighting});
  }

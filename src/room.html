@@ -47,10 +47,11 @@ main{background:#30274c}
 @font-face{font-family:MewlumiRound;src:url('./assets/fonts/MewlumiRound.woff2') format('woff2');font-display:swap}
 body,button,input,select,textarea{font-family:MewlumiRound,"PingFang TC","Microsoft JhengHei",sans-serif}
 main{max-width:none!important;width:100%!important;height:100%!important;inset:0!important;border-radius:0!important}
+#roomWardrobe{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));padding:8px 13px;z-index:22;pointer-events:auto}
 #roomMap{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));padding:8px 13px;z-index:22;pointer-events:auto}
 </style></head><body><main><div id="view"></div><div id="walkpad" hidden><span></span><button data-walk="w" aria-label="前進">↑</button><span></span><button data-walk="a" aria-label="左移">←</button><button data-walk="s" aria-label="後退">↓</button><button data-walk="d" aria-label="右移">→</button></div><div id="spark"><div id="dust"></div><div id="fivefx"></div><svg id="playOverlay" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none" hidden><line id="wandStick" stroke="#96684f" stroke-width="5" stroke-linecap="round"/><line id="wandString" stroke="#fff2cf" stroke-width="2"/><ellipse id="wandFeather" rx="12" ry="6" fill="#e998b9"/><circle id="laserDot" r="5" fill="#ff4141" style="filter:drop-shadow(0 0 6px red)"/></svg><span id="mark0"></span><span id="mark1"></span><span id="mark2"></span><span id="mark3"></span><span id="mark4"></span><span id="mark5"></span></div>
 <header><div class="brand"><span id="logo"></span>星願小屋</div><nav><div id="wheelWrap"><button id="wheelToggle" aria-expanded="false" aria-label="互動轉盤">✋ 摸摸 ▾</button><div id="toolWheel" role="group" aria-label="互動模式" hidden></div></div><button id="firstPerson" hidden style="display:none">入室</button><button id="orbitCat">環繞貓咪</button><button id="front" aria-label="視角回正" title="視角回正"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 9a8.5 8.5 0 1 1 1.5 8M4 4v5h5"/><circle cx="12" cy="12" r="2" fill="#faa357"/></svg></button><button id="sound" aria-label="聲音"></button><button id="prefs" aria-label="小屋成員" aria-expanded="false"></button></nav></header>
-<button id="roomMap" aria-label="設定與地圖">✦ 設定・地圖</button><aside id="menu" hidden><div id="members"></div><button id="duo">＋ 新增星糰喵</button><button id="removeCat" style="width:100%;margin-top:6px">－ 減少一隻</button></aside>
+<button id="roomWardrobe" aria-label="衣櫥與試戴">衣櫥・試戴</button><button id="roomMap" aria-label="設定與地圖">✦ 設定・地圖</button><aside id="menu" hidden><div id="members"></div><button id="duo">＋ 新增星糰喵</button><button id="removeCat" style="width:100%;margin-top:6px">－ 減少一隻</button></aside>
 <div id="intro">星願小屋<br>若畫面停在這裡，請下載完整檔案後用 Chrome 或 Edge 開啟。</div></main>
 
 <script>'use strict';
@@ -357,7 +358,7 @@ S=I=tri=F=null;
 const defs=`
 uniform vec2 scale,yaw,pitch;
 uniform float fibre,clock,focus,picking;
-uniform vec4 motionFx;
+uniform vec4 motionFx,wardrobe;
 uniform vec2 fivePose;
 uniform vec4 form,move,body,face,style,action,finger,starTint,lookA,lookB,ink,whisk,ear,earL,earR;
 uniform vec3 armA[4],armB[4],joints[17],rails[17];
@@ -722,6 +723,24 @@ vec3 drawFace(vec3 base,float grain){
  base=mix(base,vec3(.875,.289,.264)*(1.+nose.y*3.5+(grain-.5)*.20*style.w),fringe(noseD+pen,aa));
  return base;
 }
+vec3 wearFelt(vec3 c,vec3 lit,float rnd){
+ if(kind!=1||wardrobe.a<.5)return c;
+ vec2 p=P.xy;float x=abs(p.x),front=smoothstep(.36,.7,P.z),k=wardrobe.a;
+ float aa=clamp(fwidth(P.x)+fwidth(P.y),.002,.02);
+ float collar=fringe(abs(p.y+.39+.065*abs(P.x))-.065,aa);
+ float scarf=fringe(abs(p.y+.44+.08*abs(P.x))-.133,aa);
+ float lobes=fringe(length(vec2((x-.13)/.18,(p.y+.44+.16*x)/.105))-1.,aa*7.)*front;
+ float knot=fringe(length(vec2(p.x/.073,(p.y+.442)/.075))-1.,aa*9.)*front;
+ float ends=fringe(max(abs(p.x-.23+(p.y+.5)*.15)-.087,abs(p.y+.63)-.19),aa)*front;
+ float charmP=fringe(abs(p.x)+abs(p.y+.64)-.12,aa)*front;
+ float charmH=fringe(max(abs(p.x)-.025,abs(p.y+.53)-.10),aa)*front;
+ float mask=k<1.5?max(lobes,knot):k<2.5?max(collar,.85*charmP):k<3.5?max(scarf,ends):max(.73*collar,max(charmH,charmP));
+ float stitch=smoothstep(.62,.96,.5+.5*cos(p.x*133.))*smoothstep(.073,.10,abs(p.y+.44))*.27;
+ vec3 cloth=wardrobe.rgb*(.84+.25*rnd)*(.84+.16*lit);
+ cloth=mix(cloth,cloth*.60,stitch+(.18*knot));
+ if(k>3.5)cloth=mix(cloth,vec3(.95,.66,.26),charmP*.70);
+ return mix(c,cloth,mask);
+}
 void main(){
  if(picking>.5){frag=vec4(float(kind)/255.,along,world.x/255.,1.);return;}
  vec3 n=normalize(N),eye=normalize(vec3(0.,0.,11.76)-V);
@@ -756,7 +775,7 @@ void main(){
    float blush=length(vec2(abs(r.x)-.54,r.y+.43));
    c=mix(c,beans.rgb,.26*exp(-sq(blush/.24)));
   }
- if(kind==1)c=drawFace(c,hash(floor(P*389.)));
+ if(kind==1){c=drawFace(c,hash(floor(P*389.)));c=wearFelt(c,lit,rnd);}
  if(kind>=10&&kind<=13&&form.z<.16&&pitch.y>-.038&&along<.57)discard;
  if(kind>=10&&kind<=13)c=beans.xyz*(.69+.36*abs(dot(n,eye)))+vec3(.042,.019,.019)*pow(abs(dot(n,key)),3.);
  if(kind==15)c=ink.rgb*(1.+(rnd-.5)*.26);
@@ -1084,7 +1103,8 @@ function placeCat(o){
 }
 function program(i,test,o){
  const g=progs[i],loc=locations[i];gl.useProgram(g);
- let values={...o.uniform,yaw:[cos(az),sin(az)],pitch:[cos(el),sin(el)],scale:[2*m/W,2*m/H],picking:test?1:0,fibre:0,focus,clock:o.tm,...placeCat(o)};
+ const wear=bridge.wear?.[world[o.i]?.id],wearKey=wear?.kind+':'+wear?.hex;if(o.wearKey!==wearKey){o.wearKey=wearKey;o.wearVec=wear&&/^#[0-9a-f]{6}$/i.test(wear.hex)?[...linear(wear.hex),wear.kind]:[0,0,0,0]};
+ let values={...o.uniform,wardrobe:o.wearVec,yaw:[cos(az),sin(az)],pitch:[cos(el),sin(el)],scale:[2*m/W,2*m/H],picking:test?1:0,fibre:0,focus,clock:o.tm,...placeCat(o)};
  for(let [k,v] of Object.entries(values)){
    let u=k in loc?loc[k]:loc[k]=gl.getUniformLocation(g,k+(v.length>4?'[0]':''));
    if(u===null)continue;
@@ -2104,7 +2124,7 @@ const paper={
    if(a){g.save();g.translate(b.x,b.y);g.rotate(p.rotation);if(p.i===0)yarn(g,0,0,r);else oval(g,0,0,r,r,p.i===1?'#b7a4ce':p.i===2?'#f6c76f':'#86c9c1');g.restore();continue}
    let soft=Math.max(p.soft,p.hunch||0),q=project(p.x,p.y+catScale(p)*(.98-.29*soft),p.z);
    g.save();g.translate(q.x,q.y+sin(clock*12)*r*p.walk*.042);g.scale(cos(p.dir)<-.1?-1:1,1);
-   kitty(g,p.o,0,0,r,p.hold-.51*soft-.2*p.bow,p.lean+p.roll+(p.flip||0)+sin(p.dir)*.13+p.nod*.22,p.blink>.67||soft>.49||clock%4.5<.12,false,p);g.restore()
+   kitty(g,p.o,0,0,r,p.hold-.51*soft-.2*p.bow,p.lean+p.roll+(p.flip||0)+sin(p.dir)*.13+p.nod*.22,p.blink>.67||soft>.49||clock%4.5<.12,false,p);const wear=bridge.wear?.[p.id];if(wear&&cos(az-p.dir)>.12){g.save();g.scale(r/100,r/100);g.translate(0,42);const f=wear.hex,d='#8d695e';if(wear.kind===1){path(g,'M-2-3Q-26-20-27-3Q-34 13-2 5M2-3Q26-20 27-3Q34 13 2 5Z',f,d,1.6);oval(g,0,0,6,7,f,d,1.6)}else if(wear.kind===2||wear.kind===4){path(g,'M-36-5Q0 16 36-5L32 2Q0 25-32 2Z',f,d,1.6);if(wear.kind===4)star(g,0,22,10,f,5,d,1.5);else oval(g,0,12,6,7,'#e2b568',d,1.5)}else{path(g,'M-36-8Q0-1 36-8L34 9Q0 25-34 9Z',f,d,1.6);path(g,'M8 13L1 36 13 39 19 15Z',f,d,1.6)}g.restore()}g.restore()
   }
   if(handUI.p){
    let h=handUI;g.save();g.translate(h.x,h.y);g.rotate(.55);let r=Math.max(31,.61*cam.m);g.scale(r/50,r/50);
@@ -2166,7 +2186,7 @@ function fallback(){release(true);touchesMap.clear();if(birthMode){engine={draw(
 function init(){
  $('logo').innerHTML=icon('cat');$('prefs').innerHTML=icon('paw');setLevels();setupCanvas();startLife();
  if(birthMode){const p=world[0];p.x=p.z=0;p.dir=p.goalDir=0;p.first=null;p.birthPhase=bridge.preview?3:0;state(p,'slowblink',1.1);orbitCat=true;cam.zoom=cam.tz=4.05/Math.max(1,(p.bodySize||1)/1.12);cam.cx=cam.cz=0;cam.f=1.02;window.birthTurn=()=>{release(true);p.facePlayerUntil=0;p.goalDir=p.dir+Math.PI/2};for(const el of document.querySelectorAll('.cosmos,.magicmist'))el.remove();}
- $('prefs').onclick=()=>bridge.party();$('roomMap').hidden=birthMode;$('roomMap').onclick=()=>bridge.settings?.();
+ $('prefs').onclick=()=>bridge.party();$('roomMap').hidden=birthMode;$('roomMap').onclick=()=>bridge.settings?.();$('roomWardrobe').hidden=birthMode||!bridge.wardrobe;$('roomWardrobe').onclick=()=>{release(true);bridge.wardrobe?.()};
 const modes=[['pet','✋','手手'],['wand','🪶','逗貓棒'],['star','☆','投擲星辰'],['laser','🔴','雷射筆']];
  const wheel=$('toolWheel'), toggle=$('wheelToggle');
  function closeWheel(){wheel.hidden=true;toggle.setAttribute('aria-expanded','false')}

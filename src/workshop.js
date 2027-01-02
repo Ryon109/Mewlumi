@@ -1,5 +1,43 @@
-let mixID='',knead=0;
+
+let weavePage='weave',weaveColor=0,weaveCatId='';
+const weaveStyles='<style>.weave-tabs{display:flex;gap:9px;margin:8px 0 16px}.weave-tabs button{flex:1;min-height:44px}.weave-tabs .chosen{background:#f1d0a1;color:#65413e}.weave-board{width:min(100%,680px);margin:auto;padding:14px;border:1px dashed #c5a28c;border-radius:19px;background:#fff6e5;box-shadow:0 3px 0 #c58c6942;color:#634749}.weave-board h3{margin:9px 0 5px}.weave-board p{line-height:1.55;margin:7px 0;font-size:13px}.weave-swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.weave-swatches button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:51px;padding:5px;white-space:normal;border:1px solid #d9b89c;border-radius:12px;background:#fff9ec;box-shadow:none;font-size:11px;color:#624647}.weave-swatch{display:inline-block;width:17px;height:17px;border-radius:50%;background:var(--fur);border:1px solid #88695f55;box-shadow:inset 0 0 2px #fff}.weave-swatches .chosen{outline:2px solid #c88d61;background:#ffecc9}.weave-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.weave-card{display:flex;min-width:0;flex-direction:column;padding:8px;align-items:center;justify-content:space-between;background:#fff9ee;border:1px solid #dfbfa5;border-radius:15px;box-shadow:0 2px 5px #89563d16;min-height:135px;text-align:center}.weave-card svg{height:51px;width:70px;max-width:80%}.weave-card b{font-size:14px}.weave-card small{font-size:11px;color:#876e68;margin:4px 0}.weave-card button{font-size:12px;min-height:40px;padding:5px 10px;width:100%;margin-top:5px}.weave-card button:disabled{opacity:.60;cursor:default}.weave-roster{display:flex;gap:6px;overflow-x:auto;padding:7px 2px}.weave-cat{min-width:82px;display:flex;align-items:center;flex-direction:column;gap:4px;background:#fff8e8;border:1px solid #ddbaa2;border-radius:12px;padding:3px 6px;color:#674949;font-size:12px}.weave-cat img{width:55px;height:55px}.weave-cat.chosen{outline:2px solid #c38a64}.weave-equipped{display:flex;align-items:center;gap:8px;padding:8px;border:1px dashed #d4b89e;background:#f9ebcd;border-radius:13px;font-size:13px}.weave-equipped svg{width:55px;height:40px}.weave-items{max-height:45vh;overflow:auto}.weave-foot{font-size:11px!important;color:#917167}.weave-room-modal .weave-board{padding:9px}.weave-room-modal .weave-items{max-height:36vh}@media(min-width:600px){.weave-swatches{grid-template-columns:repeat(6,1fr)}.weave-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>';
+function weaveIcon(recipe,color){
+ const r=typeof recipe==='string'?weaveRecipe(recipe):recipe,c=WEAVE_COLORS[color]||WEAVE_COLORS[0],f=c.hex,d=c.dark;
+ let shape=r?.kind===1?'<path d="M40 27Q11 5 10 25Q3 47 40 36M44 27Q74 5 75 25Q82 47 44 36Z" fill="'+f+'"/><rect x="36" y="22" width="11" height="16" rx="5" fill="'+d+'"/>':r?.kind===2?'<ellipse cx="42" cy="27" rx="32" ry="12" fill="'+f+'"/><ellipse cx="42" cy="27" rx="23" ry="6" fill="#fff4dd"/><circle cx="42" cy="39" r="7" fill="#e4be78"/>':r?.kind===3?'<path d="M11 20Q42 5 73 20L69 31Q41 44 15 31Z" fill="'+f+'"/><path d="M36 32l-2 19 11 4 4-23M48 31l7 20 10-5-5-17" fill="'+f+'"/><path d="M34 48l10 3m10-2 10-5" stroke="'+d+'"/>':'<path d="M12 16Q42 40 72 16" fill="none" stroke="'+d+'" stroke-width="5"/><path d="M42 30l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1Z" fill="'+f+'"/>';
+ return '<svg viewBox="0 0 84 62" aria-hidden="true" stroke="'+d+'" stroke-width="1.6" stroke-linejoin="round">'+shape+'</svg>'
+}
+function weavePersist(w){
+ if(!w)return false;const next={...st,weaving:w};if(!commitSave(next))return false;st=next;if(window.mewRoom)window.mewRoom.wear=Object.fromEntries(st.home.map(c=>[c.id,weaveAppearance(st,c.id)]));hud();return true
+}
+function weaveFurInventory(w){
+ return '<div class="weave-swatches" aria-label="選擇編織色系">'+WEAVE_COLORS.map((c,i)=>'<button type="button" class="'+(weaveColor===i?'chosen':'')+'" data-weave-color="'+i+'" aria-pressed="'+(weaveColor===i)+'"><span class="weave-swatch" style="--fur:'+c.hex+'"></span><b>'+c.name+'</b><small>'+w.fur[i]+' 撮</small></button>').join('')+'</div>'
+}
+function weaveWorkshopUI(){
+ const root=$('panel'),w=weavingFor(st);
+ root.innerHTML=weaveStyles+title('星願編織屋','把掉落的小小毛絮，織成每天相伴的衣飾。')+'<div class="weave-tabs"><button type="button" class="gold chosen" id="weaveNewTab">編織衣飾</button><button type="button" class="pill" id="weaveBallTab">原毛球工坊</button></div><section class="weave-board"><h3>彩色毛絮袋</h3><p>小屋夥伴會自然掉毛，摸摸牠也會收集同色系的毛絮。這是衣飾專用的材料，與彈珠纖維、星塵毛球分開。</p>'+weaveFurInventory(w)+'<h3>選一個小配件</h3><div class="weave-cards">'+WEAVE_RECIPES.map(r=>{const has=w.items.some(i=>i.recipe===r.id&&i.color===weaveColor),enough=w.fur[weaveColor]>=r.cost;return '<article class="weave-card">'+weaveIcon(r,weaveColor)+'<b>'+r.name+'</b><small>'+r.cost+' 撮 · '+WEAVE_COLORS[weaveColor].name+'</small><button type="button" class="'+(has?'pill':'gold')+'" data-weave-craft="'+r.id+'" '+(has||!enough?'disabled':'')+'>'+(has?'已編好':enough?'開始編織':'毛絮不足')+'</button></article>'}).join('')+'</div><p class="weave-foot">同款同色只需編織一次；每件配件可換給不同夥伴試戴。</p><div class="row"><button type="button" id="weaveOpenWardrobe" class="gold">我的衣飾 '+w.items.length+'</button>'+jump('回小屋','home','pill')+'</div></section>';
+ $('weaveBallTab').onclick=()=>{weavePage='balls';workshop()};
+ root.querySelectorAll('[data-weave-color]').forEach(b=>b.onclick=()=>{weaveColor=+b.dataset.weaveColor;weaveWorkshopUI()});
+ root.querySelectorAll('[data-weave-craft]').forEach(b=>b.onclick=()=>{const r=weaveRecipe(b.dataset.weaveCraft);if(!weavePersist(weaveCraft(st,r.id,weaveColor)))return toast('毛絮不夠，或已編好這款衣飾。');fx('cloth2',.68);fx('confirmation_002');toast(WEAVE_COLORS[weaveColor].name+'・'+r.name+' 完成！');weaveWorkshopUI()});
+ $('weaveOpenWardrobe').onclick=()=>wardrobeRoom()
+}
+function wardrobeRoom(){
+ // Snapshot is always read fresh. Every craft and equip runs through the same save boundary.
+ const w=weavingFor(st),cats=st.home.filter(c=>!missionIsAway(c.id,st)),c=cats.find(c=>c.id===weaveCatId)||cats[0];weaveCatId=c?.id||'';
+ const selected=w.items.find(i=>i.id===w.equipped[weaveCatId]);
+ let html=weaveStyles+title('星願衣櫥','選一位夥伴，把毛絮編成的小衣飾穿上吧。')+'<section class="weave-board">'+(c?'<div class="weave-roster">'+cats.map(cat=>'<button type="button" data-weave-cat="'+safe(cat.id)+'" class="weave-cat '+(cat.id===c.id?'chosen':'')+'">'+portrait(cat.o,54)+'<b>'+safe(cat.name)+'</b></button>').join('')+'</div><div class="weave-equipped">'+(selected?weaveIcon(selected.recipe,selected.color)+'<span>正在穿戴：'+weaveRecipe(selected.recipe).name+'</span><button type="button" class="pill" id="weaveRemove">取下</button>':'<span>目前沒有穿戴衣飾</span>')+'</div>':'<p>先在小屋迎接一位星糰喵，再幫牠挑配件吧。</p>')+'<h3>我的編織衣飾</h3><div class="weave-cards weave-items">'+(w.items.length?w.items.map(i=>{const r=weaveRecipe(i.recipe),holder=Object.keys(w.equipped).find(k=>w.equipped[k]===i.id),own=holder&&findCat(holder);return '<article class="weave-card">'+weaveIcon(r,i.color)+'<b>'+r.name+'</b><small>'+WEAVE_COLORS[i.color].name+(own?' · '+safe(own.name):'')+'</small><button type="button" class="gold" data-weave-equip="'+safe(i.id)+'" '+(!c||selected?.id===i.id?'disabled':'')+'>'+(selected?.id===i.id?'已穿戴':'試戴')+'</button></article>'}).join(''):'<p>還沒織任何衣飾，先到編織屋做一件吧！</p>')+'</div><div class="row">'+(page==='home'?btn('回小屋看試戴','close','gold')+jump('去編織屋','yarn','pill'):jump('回小屋看試戴','home','gold')+btn('關閉','close','pill'))+'</div></section>';
+ popup(html,'wide weave-room-modal');
+ const root=$('modal');
+ root.querySelectorAll('[data-weave-cat]').forEach(b=>b.onclick=()=>{weaveCatId=b.dataset.weaveCat;wardrobeRoom()});
+ root.querySelectorAll('[data-weave-equip]').forEach(b=>b.onclick=()=>{if(weavePersist(weaveEquip(st,weaveCatId,b.dataset.weaveEquip))){fx('confirmation_002',.42);wardrobeRoom()}});
+ const remove=$('weaveRemove');if(remove)remove.onclick=()=>{if(weavePersist(weaveEquip(st,weaveCatId,null)))wardrobeRoom()};
+}
 function workshop(){
+ if(weavePage==='weave')return weaveWorkshopUI();
+ legacyWorkshop();const tabs=document.createElement('div');tabs.className='weave-tabs';tabs.innerHTML=weaveStyles+'<button type="button" class="pill" id="weaveNewTab">編織衣飾</button><button type="button" class="gold chosen">原毛球工坊</button>';
+ $('panel').insertBefore(tabs,$('panel').children[1]||null);$('weaveNewTab').onclick=()=>{weavePage='weave';workshop()}
+}
+let mixID='',knead=0;
+function legacyWorkshop(){
  let c=st.home.find(z=>z.id===mixID)||st.home[0];mixID=c?.id||'';
  $('panel').innerHTML=title('毛球工坊','每 3 撮星塵毛，可以搓成 1 顆帶有夥伴配色的毛球。')+
  '<div class="bench"><div id="wool">'+icon('yarn')+'</div><div><h2>星塵毛　'+st.fluff+' 撮</h2><p>'+(st.infused?'下一球會優先選用「'+lookName(st.infused)+'」的色彩。':c?'選一位夥伴，讓新毛球帶上牠的顏色，實際配色仍受星球限制。':'小屋的夥伴會自然掉毛，摸摸牠也能獲得星塵毛。')+'</p>'+

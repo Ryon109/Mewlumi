@@ -1,0 +1,4 @@
+《星糰喵：星願奇蹟》v0.8.0
+GitHub Pages：解壓 Full ZIP，將內容（index.html、game.js、src、assets、credits、docs）放到原網站相同根目錄。不要把 ZIP 當成網頁。既有 localStorage 保存。
+增量 PATCH 僅適用 v0.7.9 完整部署版本，解壓覆蓋同名檔案。
+單檔 Mewlumi-v0.8.0.html 可另行下載，包含影片、配樂、圖示與小屋。直接用瀏覽器開啟；附件預覽可能不執行 JavaScript。

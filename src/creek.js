@@ -391,5 +391,5 @@ const creek=(()=>{
   else if(t-lastDraw<50)return;
   artwork.paint(s,gameTime,gesture?.line);syncSkillButton();lastDraw=t
  }
- return {visit,cancel,active,roundActive:()=>!!(s&&(s.running||s.intro||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill}
+ return {visit,cancel,active,followerId:()=>s?.follower?.id,roundActive:()=>!!(s&&(s.running||s.intro||s.finished&&!s.receipt)&&!s.birthTransition),resize,frame,key,menu,choose,resume,retry,blur,home,hatch,recoverBirth,canRestock,activateSkill}
 })();

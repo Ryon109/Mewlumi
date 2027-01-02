@@ -1,0 +1,28 @@
+/* The little traveler is cosmetic, independent of game inputs and canvas rendering. */
+#firstChildCompanion{position:fixed;z-index:18;pointer-events:none;user-select:none;width:var(--fcSize,58px);height:var(--fcSize,58px);left:calc(50% - 29px);top:max(6px,env(safe-area-inset-top));isolation:isolate}
+#firstChildCompanion[hidden]{display:none!important}
+#firstChildCompanion[data-anchor=modal]{z-index:25}
+.fcCat{position:absolute;inset:0;transform-origin:50% 82%;animation:fcIdle 10s ease-in-out infinite;filter:drop-shadow(0 2px 2px #34223375)}
+.fcCat img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.fcOpen{animation:fcOpen 10s steps(1,end) infinite}
+.fcBlink{animation:fcBlink 10s steps(1,end) infinite}
+.fcWag{animation:fcWag 10s steps(1,end) infinite}
+.fcBlink,.fcWag,.fcSleep{opacity:0}
+.fcSleep{position:absolute;right:0;top:0;font:700 11px/1 serif;letter-spacing:1px;color:#f8deb4;text-shadow:0 1px 2px #493349;animation:fcSleep 10s steps(1,end) infinite}
+.fcPortal,.fcSpark{position:absolute;opacity:0;pointer-events:none}
+.fcPortal{inset:15% 8%;border:2px solid #ffe3a1;border-radius:50%;box-shadow:0 0 5px #fff4c9,0 0 12px #f5bcee,inset 0 0 9px #ffeaca;transform:rotate(-18deg)}
+.fcSpark{top:0;right:0;color:#fff5bb;font:700 15px/1 serif;text-shadow:0 0 6px #f2c27c}
+.fcArrive .fcCat{animation:fcEnter .64s ease-out both,fcIdle 10s .64s ease-in-out infinite}
+.fcArrive .fcPortal{animation:fcPortal .68s ease-out both}
+.fcArrive .fcSpark{animation:fcSpark .75s ease-out both}
+@keyframes fcEnter{0%{opacity:0;transform:translateY(8px) scale(.18)}55%{opacity:1;transform:translateY(-5px) scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes fcPortal{0%{opacity:0;transform:rotate(-18deg) scale(.25)}35%{opacity:.95;transform:rotate(-18deg) scale(1)}100%{opacity:0;transform:rotate(-18deg) scale(1.16)}}
+@keyframes fcSpark{0%{opacity:0;transform:scale(.2)}45%{opacity:1;transform:translate(2px,-5px) scale(1)}100%{opacity:0;transform:translate(7px,-13px) scale(.5)}}
+@keyframes fcIdle{0%,12%,24%,36%,50%,66%,100%{transform:translateY(0) rotate(0)}8%,29%,57%{transform:translateY(-1.5px) rotate(-3deg) scale(1,1.02)}39%{transform:translateY(-4px) rotate(4deg)}75%,86%{transform:translateY(2px) scale(1.04,.94)}}
+@keyframes fcOpen{0%,21%,24%,47%,54%,68%,91%,100%{opacity:1}22%,48%,69%{opacity:0}}
+@keyframes fcBlink{0%,24%,48%,54%,91%,100%{opacity:0}22%,69%{opacity:1}}
+@keyframes fcWag{0%,54%,100%{opacity:0}48%{opacity:1}}
+@keyframes fcSleep{0%,71%,91%,100%{opacity:0}72%{opacity:1}}
+.portCat.firstchild-arrival::before{content:"";position:absolute;inset:12% 10% 18%;border:2px solid #ffe7a9;border-radius:50%;box-shadow:0 0 8px #ffe3a4,0 0 15px #eac5fc;pointer-events:none;animation:fcPortal .76s ease-out both}
+@media(max-width:420px){#firstChildCompanion{width:var(--fcSize,48px);height:var(--fcSize,48px);left:calc(50% - 24px)}}
+@media(prefers-reduced-motion:reduce){#firstChildCompanion *, .portCat.firstchild-arrival::before{animation:none!important}.fcOpen{opacity:1!important}.fcBlink,.fcWag,.fcSleep,.fcPortal,.fcSpark{opacity:0!important}}

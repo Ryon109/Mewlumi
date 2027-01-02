@@ -29,6 +29,17 @@ try{init();qiOpening(false)}catch(e){
  $('retry').hidden=false
 }
 
+// Original narration text and scene timing (Qi-zh-TW.srt, 25 seconds).
+// The final quote is already printed on the finished film; keep it accessible
+// without painting a redundant second copy over the original storybook banner.
+const qiOpeningCaptions=[
+ [0.50,4.45,'第一顆星亮起時，祈也醒了。'],
+ [5.25,9.55,'窗邊，一個孩子許了願。\n「希望阿嬤不再孤單。」'],
+ [10.30,14.55,'祈把這個小小的願望，\n織進了五色毛線裡。'],
+ [15.25,19.55,'從那天起，阿嬤的窗邊，\n多了一隻星糰喵。'],
+ [20.65,24.85,'讓每一個心願，都有溫柔相伴。',true]
+];
+
 // A temporary modal keeps the game and the settings panel intact during playback.
 function qiOpening(replay){
  if($('qiOpening'))return;
@@ -39,27 +50,41 @@ function qiOpening(replay){
  layer.innerHTML=`<div class="qiBook">
   <section class="qiChoice">
    <h1>星糰喵<span> ✦ </span>星願奇蹟</h1>
-   <p>SWL 原創虛構故事 · AI 輔助製作<br>進度存在此瀏覽器，換裝置前請先匯出。</p>
-   <div><button id="qiMusic">♫ 開啟音樂</button><button id="qiSilent">靜音進入</button></div>
+   <p class="qiStory">傳說心願會化成發亮的毛線。<br>祈說，下一隻星糰喵，正在等你。</p>
+   <p class="qiDisclaimer">SWL 原創虛構故事・AI 輔助製作<br>進度存於此瀏覽器，換裝置前請先匯出。</p>
+   <div class="qiDecisions"><button id="qiMusic">♫ 開啟音樂</button><button id="qiSilent">靜音進入</button></div>
   </section>
+  <div class="qiCaptionBox" aria-hidden="true" hidden><span class="qiCaptionWords"></span></div>
+  <div class="qiCaptionRead" aria-live="polite" aria-atomic="true"></div>
   <aside role="status" hidden>影片暫時無法播放，請點選跳過。</aside>
   <button id="qiSkip" hidden>跳過 ›</button>
  </div><div class="qiMist">✦　 ⋆　 ✧　 ✦</div>`;
  document.body.append(layer);syncFrames();
  const book=layer.firstElementChild,skip=$('qiSkip'),message=book.querySelector('aside');
+ const caption=book.querySelector('.qiCaptionBox'),captionText=caption.firstElementChild,captionRead=book.querySelector('.qiCaptionRead');
+ let currentCue=null;
+ function updateCaption(){
+  if(!video||closing)return;
+  const cue=qiOpeningCaptions.find(([from,to])=>video.currentTime>=from&&video.currentTime<to)||null;
+  if(cue===currentCue)return;
+  currentCue=cue;caption.hidden=!cue||!!cue[3];
+  captionText.textContent=cue&&!cue[3]?cue[2]:'';
+  captionRead.textContent=cue?cue[2]:'';
+ }
+ function clearCaption(){currentCue=null;caption.hidden=true;captionText.textContent='';captionRead.textContent=''}
  let video=null,closing=false,watchdog=null;const canSkip=replay||st.openingSeen===true;
  const block=e=>{if(e.key==='Escape'){e.preventDefault();if(!skip.hidden)finish()}e.stopPropagation()};
  layer.addEventListener('keydown',block);
  layer.oncancel=e=>{e.preventDefault();if(!skip.hidden)finish()};
  if(layer.showModal)layer.showModal();else layer.setAttribute('open','');
  function release(){
-  clearTimeout(watchdog);if(!video)return;
-  video.onplaying=video.onerror=video.onended=video.onwaiting=video.onstalled=null;
+  clearTimeout(watchdog);clearCaption();if(!video)return;
+  video.onplaying=video.onerror=video.onended=video.onwaiting=video.onstalled=video.ontimeupdate=video.onseeked=null;
   video.pause();video.removeAttribute('src');video.load();video.remove();video=null
  }
  function finish(){
   if(closing)return;
-  closing=true;skip.disabled=true;
+  closing=true;clearCaption();skip.disabled=true;
   if(!replay){st.openingSeen=true;persist()}
   const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?40:440;
   layer.classList.add('qiTurn');fx('bookFlip1',.42);
@@ -84,9 +109,10 @@ function qiOpening(replay){
   video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
   video.setAttribute('aria-label','祈與星願之書。讓每一個心願，都有溫柔相伴。');
   book.prepend(video);
-  const failed=()=>{if(!closing){message.hidden=false;skip.hidden=false}};watchdog=setTimeout(failed,14000);
+  const failed=()=>{if(!closing){clearCaption();message.hidden=false;skip.hidden=false}};watchdog=setTimeout(failed,14000);
   video.onerror=failed;const waiting=()=>{clearTimeout(watchdog);watchdog=setTimeout(failed,10000)};video.onwaiting=video.onstalled=waiting;
-  video.onplaying=()=>{clearTimeout(watchdog);message.hidden=true;video.classList.add('qiPlaying')};
+  video.onplaying=()=>{clearTimeout(watchdog);message.hidden=true;video.classList.add('qiPlaying');updateCaption()};
+  video.ontimeupdate=video.onseeked=updateCaption;
   video.onended=finish;
   video.src='./assets/video/Mewlumi-Qi-Opening.mp4';
   try{video.play()?.catch(failed)}catch{failed()}

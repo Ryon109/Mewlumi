@@ -188,6 +188,7 @@ function settle(){
 }
 function profile(c,born=false){
  if(!c)return;
+ if(missionIsAway(c.id,st)){const a=missionBook().active.find(a=>a.cats.some(x=>x.id===c.id));popup(title(safe(c.name)+'・旅途中','稍後就會回到原本的地方，牠的名額仍為牠保留。')+portrait(c.o,132)+'<p data-mission-clock="'+a.dueAt+'">旅途中 '+missionClock(a.dueAt)+'</p>'+jump('查看星願箱','box','gold'),'missionModal');return;}
  const local=st.home.some(x=>x.id===c.id),portDetail=page==='port'&&!local&&!born,r=born&&lastRound?.id===c.id?lastRound:null,first=c.origin===-1;
  const source=first?'心願毛線':c.origin==null?'星願旅人':worlds[c.origin][0];
  const detail=r?'<div class="receipt"><b>'+(r.record?'新紀錄　':'')+num(r.score)+' 分</b>　最高 '+r.peak+' 連擊<br>點亮 '+r.n+' / 5 種機關'+(r.n>=3?'　毛球 +1':'')+(r.fur?'<br>星願回擊　星塵毛 +'+r.fur:'')+'</div>':'';
@@ -198,8 +199,9 @@ function profile(c,born=false){
  '<h2>'+safe(c.name)+'</h2><p>'+safe(traitSummary(c.o))+'<br>'+personal[c.nature]+' ・ '+bodySizeLabel(c.o)+'</p>'+
  '<div class="badges">'+(first?'<span class="firstChildBadge">✦ 初願之子・專屬</span>':'')+'<span>'+coats[c.o.coat]+'</span><span>'+(Number.isInteger(c.o.wish)?['安樂','探索','羈絆','意義','成長'][c.o.wish]+'願望石':stars[c.o.star]+'星')+'</span><span>'+(c.o.odd?'異色瞳':'同色瞳')+'</span></div>'+
  (first?'<p class="protectedNote">初願之子永久陪伴，不可送養・不占小屋名額。</p>':'')+(first&&st.firstWish?'<p class="wished">「'+safe(st.firstWish)+'」</p>':'')+
- '<div class="qiSkillBadge"><b>✦ '+Engine.SKILLS[tailAbility[c.o.star]]+'</b><small>'+Engine.SKILL_DESC[tailAbility[c.o.star]]+'</small></div>'+detail+'<div class="row">'+back+btn('取名字','rename','pill',c.id)+(born||first?'':btn('送給朋友','share','pill',c.id))+(page==='port'&&!local?btn('接委託','missionBoard','gold',c.id):'')+'</div>'+
+ '<div class="qiSkillBadge"><b>✦ '+Engine.SKILLS[tailAbility[c.o.star]]+'</b><small>'+Engine.SKILL_DESC[tailAbility[c.o.star]]+'</small></div>'+detail+'<div class="row">'+back+btn('取名字','rename','pill',c.id)+(born||first?'':btn('送給朋友','share','pill',c.id))+(page==='port'&&!local?btn('接委託','missionBoard','gold',c.id):'')+(!born&&missionSelectValid(st,'outing','outing',[c.id],Date.now())?btn('自由出遊','missionDetail','gold','outing|outing|'+c.id):!born&&missionOutingToday(missionBook(),c.id)?'<small>今天已出遊 ✦</small>':'')+'</div>'+
  (born?'<div class="row">'+(st.port.length>=10?jump('前往星願箱','box','gold'):btn('再玩一球','close',cue?'pill':'gold')+cue)+'</div>':''),born?'profile born':'profile',portDetail?clearPortPreview:born?()=>setMusicScene(page):null);
+ $('modal').dataset.profileCat=String(c.id);
  if(portDetail)mountPortCatPreview(c);
  if(born)setMusicScene('birth');
  if(born)setTimeout(()=>{if(q('.profile.born'))voice('kitten',c.o,true)},570)

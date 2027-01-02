@@ -10,37 +10,47 @@ const MISSION_NPCS=Object.freeze([
  {id:'lulu',name:'小旅人露露',place:'日出山丘',title:'山丘另一邊',wish:[1,4],count:1,duration:60,souvenir:'小指南針',plan:'旅行小圍巾',request:'山丘那邊的太陽聽說很漂亮，但我不太敢自己去。可以找個夥伴陪我嗎？',daily:'今天的風剛剛好，來一起看看新的風景吧！'},
  {id:'noah',name:'燈塔守護者諾亞',place:'晚星燈塔',title:'為誰點亮的燈',wish:[3,4],count:2,duration:120,souvenir:'永不熄滅的小燈',plan:'星星小夜燈',request:'如果有兩位小星糰喵願意陪我守夜，就不怕海面上沒有光了。',daily:'海邊的星星好多，和我一起把它們記在明信片上吧。'}
 ]);
-const missionNpc=id=>MISSION_NPCS.find(n=>n.id===id);
+const OUTING_PLACE=Object.freeze({id:'outing',name:'自由小旅人',place:'初願星・秘密小徑',title:'自由出遊',wish:[0,1,2,3,4],count:1,duration:90,request:'把今天留給小小的冒險吧！踏上列車，看看會遇見什麼。'});
+const missionNpc=id=>id==='outing'?OUTING_PLACE:MISSION_NPCS.find(n=>n.id===id);
+const missionKinds=['main','daily','outing'],missionTemporary=kind=>kind==='daily'||kind==='outing';
+const missionCandidates=(value,kind)=>kind==='outing'?[...value.port,...value.home]:value.port;
+const missionOutingToday=(book,id,now=Date.now())=>!!book.outings?.[missionDay(now)]?.includes(id);
+
 const missionWishes=['安樂','探索','羈絆','意義','成長'];
 const missionCopy=x=>JSON.parse(JSON.stringify(x));
 function missionDay(t=Date.now()){const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function emptyMissionBook(){return {v:1,seq:0,mainDone:[],active:[],cards:[],stamps:{},plans:[],daily:{}}}
+function emptyMissionBook(){return {v:1,seq:0,mainDone:[],active:[],cards:[],stamps:{},plans:[],daily:{},outings:{}}}
 function parseMissionBook(raw,port,home){
  if(raw==null)return emptyMissionBook();
  if(raw.v!==1||!Array.isArray(raw.mainDone)||!Array.isArray(raw.active)||!Array.isArray(raw.cards)||raw.active.length>3||raw.cards.length>40)throw Error('missions');
- const known=id=>!!missionNpc(id),unique=list=>[...new Set(list.filter(known))],book=emptyMissionBook();
+ const known=id=>MISSION_NPCS.some(n=>n.id===id),unique=list=>[...new Set(list.filter(known))],book=emptyMissionBook();
  book.seq=bounded(raw.seq,1e9);book.mainDone=unique(raw.mainDone);book.plans=unique(Array.isArray(raw.plans)?raw.plans:[]);
  for(const n of MISSION_NPCS){const s=bounded(raw.stamps?.[n.id],999);if(s)book.stamps[n.id]=s}
  if(raw.daily&&typeof raw.daily==='object')for(const [d,ids] of Object.entries(raw.daily).filter(([d,ids])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Array.isArray(ids)).sort().slice(-14))book.daily[d]=unique(ids);
+ if(raw.outings&&typeof raw.outings==='object')for(const [d,ids] of Object.entries(raw.outings).filter(([d,ids])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Array.isArray(ids)).sort().slice(-14))book.outings[d]=[...new Set(ids.filter(id=>typeof id==='string'&&/^\w[\w-]{0,26}$/.test(id)))].slice(-100);
  const ids=new Set(),busy=new Set(),portIds=new Set(port.map(c=>c.id)),homeIds=new Set(home.map(c=>c.id));
  for(const a of raw.active){
-  if(!a||!/^m-[\w-]{1,90}$/.test(a.id)||ids.has(a.id)||!known(a.npc)||!['main','daily'].includes(a.kind)||!Array.isArray(a.cats)||a.cats.length<1||a.cats.length>2||!Number.isFinite(a.sentAt)||!Number.isFinite(a.dueAt)||a.dueAt<a.sentAt)throw Error('mission active');
+  if(!a||!/^m-[\w-]{1,90}$/.test(a.id)||ids.has(a.id)||(!known(a.npc)&&a.npc!=='outing')||!missionKinds.includes(a.kind)||(a.kind==='outing')!==(a.npc==='outing')||!Array.isArray(a.cats)||a.cats.length<1||a.cats.length>2||!Number.isFinite(a.sentAt)||!Number.isFinite(a.dueAt)||a.dueAt<a.sentAt)throw Error('mission active');
   const cats=a.cats.map(parseCat),def=missionNpc(a.npc);if(cats.length!==(a.kind==='main'?def.count:1))throw Error('mission cat count');
-  for(const c of cats){if(busy.has(c.id)||homeIds.has(c.id)||(a.kind==='daily'?!portIds.has(c.id):portIds.has(c.id)))throw Error('mission cat identity');busy.add(c.id)}
+  for(const c of cats){const inPort=portIds.has(c.id),inHome=homeIds.has(c.id);
+   if(busy.has(c.id)||(a.kind==='outing'?(!inPort&&!inHome):inHome||(a.kind==='daily'?!inPort:inPort))||a.kind==='main'&&isFirstChild(c))throw Error('mission cat identity');busy.add(c.id)}
   if(a.kind==='main'&&book.mainDone.includes(a.npc))throw Error('mission already complete');
-  ids.add(a.id);book.active.push({id:a.id,npc:a.npc,kind:a.kind,cats,sentAt:Math.floor(a.sentAt),dueAt:Math.floor(a.dueAt),day:/^\d{4}-\d{2}-\d{2}$/.test(a.day||'')?a.day:missionDay(a.sentAt),blessing:String(a.blessing||'').slice(0,64)});
+  ids.add(a.id);const day=/^\d{4}-\d{2}-\d{2}$/.test(a.day||'')?a.day:missionDay(a.sentAt);
+  if(a.kind==='outing')book.outings[day]=[...new Set([...(book.outings[day]||[]),cats[0].id])];
+  book.active.push({id:a.id,npc:a.npc,kind:a.kind,cats,sentAt:Math.floor(a.sentAt),dueAt:Math.floor(a.dueAt),day,blessing:String(a.blessing||'').slice(0,64)});
  }
  for(const r of raw.cards){
-  if(!r||r.v!==1||r.artVersion!==3||!/^m-[\w-]{1,90}$/.test(r.deliveryId)||ids.has(r.deliveryId)||!known(r.missionId)||!Array.isArray(r.cats)||r.cats.length<1||r.cats.length>5||!Number.isInteger(r.seed)||!Number.isFinite(r.sentAt))throw Error('mission letter');
+  if(!r||r.v!==1||r.artVersion!==3||!/^m-[\w-]{1,90}$/.test(r.deliveryId)||ids.has(r.deliveryId)||(!known(r.missionId)&&r.missionId!=='outing')||(r.kind==='outing')!==(r.missionId==='outing')||!Array.isArray(r.cats)||r.cats.length<1||r.cats.length>5||!Number.isInteger(r.seed)||!Number.isFinite(r.sentAt))throw Error('mission letter');
   const cats=r.cats.map(parseCat);if(new Set(cats.map(c=>c.id)).size!==cats.length)throw Error('letter duplicate cats');
-  ids.add(r.deliveryId);book.cards.push({v:1,artVersion:3,deliveryId:r.deliveryId,missionId:r.missionId,seed:r.seed>>>0,sentAt:Math.floor(r.sentAt),blessing:String(r.blessing||'').slice(0,64),cats,kind:r.kind==='daily'?'daily':'main',read:r.read===true});
+  ids.add(r.deliveryId);book.cards.push({v:1,artVersion:3,deliveryId:r.deliveryId,missionId:r.missionId,seed:r.seed>>>0,sentAt:Math.floor(r.sentAt),blessing:String(r.blessing||'').slice(0,64),cats,kind:missionTemporary(r.kind)?r.kind:'main',read:r.read===true});
  }
  return book
 }
-function missionIsAway(id,value){return !!value?.missionBook?.active.some(a=>a.kind==='daily'&&a.cats.some(c=>c.id===id))}
+function missionIsAway(id,value){return !!value?.missionBook?.active.some(a=>missionTemporary(a.kind)&&a.cats.some(c=>c.id===id))}
 function missionSent(id,value){return !!value?.missionBook?.active.some(a=>a.kind==='main'&&a.cats.some(c=>c.id===id))||!!value?.missionBook?.cards.some(r=>r.kind==='main'&&r.cats.some(c=>c.id===id))}
 function missionAvailable(book,npc,kind,now){
- if(!missionNpc(npc)||!['main','daily'].includes(kind)||book.active.length>=3||book.active.some(a=>a.npc===npc))return false;
+ if(!missionNpc(npc)||!missionKinds.includes(kind)||(kind==='outing')!==(npc==='outing')||book.active.length>=3||kind!=='outing'&&book.active.some(a=>a.npc===npc))return false;
+ if(kind==='outing')return true;
  return kind==='main'?!book.mainDone.includes(npc):book.mainDone.includes(npc)&&!(book.daily[missionDay(now)]||[]).includes(npc)
 }
 function isFirstChild(c){return c?.origin===-1}
@@ -49,40 +59,43 @@ function homeCanFit(c,value=st){return !!c&&(isFirstChild(c)||regularHomeCount(v
 function missionSelectValid(value,npc,kind,ids,now){
  const def=missionNpc(npc),book=value.missionBook||emptyMissionBook();
  if(!def||!missionAvailable(book,npc,kind,now)||!Array.isArray(ids)||ids.length!==(kind==='main'?def.count:1)||new Set(ids).size!==ids.length)return false;
- const cats=ids.map(id=>value.port.find(c=>c.id===id&&!missionIsAway(id,value)));
- if(cats.some(c=>!c)||kind==='main'&&cats.some(isFirstChild))return false;
- return kind==='daily'||cats.some(c=>def.wish.includes(c.o.wish))
+ const cats=ids.map(id=>missionCandidates(value,kind).find(c=>c.id===id&&!missionIsAway(id,value)));
+ if(cats.some(c=>!c)||kind==='main'&&cats.some(isFirstChild)||kind==='outing'&&missionOutingToday(book,ids[0],now))return false;
+ return missionTemporary(kind)||cats.some(c=>def.wish.includes(c.o.wish))
 }
 function missionDepart(value,npc,kind,ids,blessing,now=Date.now()){
  if(!missionSelectValid(value,npc,kind,ids,now))return null;
  const def=missionNpc(npc),book=missionCopy(value.missionBook||emptyMissionBook()),day=missionDay(now);
- const cats=ids.map(id=>missionCopy(value.port.find(c=>c.id===id)));
+ const cats=ids.map(id=>missionCopy(missionCandidates(value,kind).find(c=>c.id===id)));
  const id='m-'+kind+'-'+npc+'-'+(++book.seq).toString(36)+'-'+Math.floor(now).toString(36);
  const dueAt=now+(kind==='main'?def.duration:90)*1000;
+ if(kind==='outing'){book.outings??={};book.outings[day]=[...(book.outings[day]||[]),ids[0]];for(const d of Object.keys(book.outings).sort().slice(0,-14))delete book.outings[d]}
  if(kind==='daily'){book.daily[day]=[...(book.daily[day]||[]),npc];for(const d of Object.keys(book.daily).sort().slice(0,-14))delete book.daily[d]}
  book.active.push({id,npc,kind,cats,sentAt:now,dueAt,day,blessing:String(blessing||'').slice(0,64)});
  return {...value,missionBook:book,port:kind==='main'?value.port.filter(c=>!ids.includes(c.id)):value.port.slice()}
 }
 function missionComplete(value,now,capture){
  const old=value.missionBook||emptyMissionBook(),due=old.active.filter(a=>a.dueAt<=now);if(!due.length)return null;
- const book=missionCopy(old),returning=new Set();
+ const book=missionCopy(old),returning=new Map();
  for(const a of due){
   if(book.cards.some(r=>r.deliveryId===a.id))continue;
   const receipt=capture({deliveryId:a.id,missionId:a.npc,cats:a.cats,sentAt:a.dueAt,blessing:a.blessing});
   book.cards.push({...receipt,kind:a.kind,read:false});
   if(a.kind==='main'){if(!book.mainDone.includes(a.npc))book.mainDone.push(a.npc)}
-  else{book.stamps[a.npc]=Math.min(999,(book.stamps[a.npc]||0)+1);for(const c of a.cats)returning.add(c.id)}
+  else{if(a.kind==='daily')book.stamps[a.npc]=Math.min(999,(book.stamps[a.npc]||0)+1);
+   for(const c of a.cats)returning.set(c.id,a.kind==='outing'?1:2)}
  }
- book.cards=book.cards.filter(r=>r.kind==='main').concat(book.cards.filter(r=>r.kind==='daily').slice(-25)).sort((a,b)=>a.sentAt-b.sentAt);
+ book.cards=book.cards.filter(r=>r.kind==='main').concat(book.cards.filter(r=>missionTemporary(r.kind)).slice(-25)).sort((a,b)=>a.sentAt-b.sentAt);
  book.active=book.active.filter(a=>a.dueAt>now);
- return {...value,missionBook:book,port:value.port.map(c=>returning.has(c.id)?{...c,bond:Math.min(100,c.bond+2)}:c)}
+ const returned=c=>returning.has(c.id)?{...c,bond:Math.min(100,c.bond+returning.get(c.id))}:c;
+ return {...value,missionBook:book,port:value.port.map(returned),home:value.home.map(returned)}
 }
 function missionRedeemPlan(value,npc){
- const book=missionCopy(value.missionBook||emptyMissionBook());if(!missionNpc(npc)||book.plans.includes(npc)||(book.stamps[npc]||0)<3)return null;
+ const book=missionCopy(value.missionBook||emptyMissionBook());if(!MISSION_NPCS.some(n=>n.id===npc)||book.plans.includes(npc)||(book.stamps[npc]||0)<3)return null;
  book.stamps[npc]-=3;book.plans.push(npc);return {...value,missionBook:book}
 }
 
-const empty=()=>({v:1,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook()});
+const empty=()=>({v:1,...(TEST_BUILD?{testMode:true}:{}),shuttle:TEST_BUILD?testStockBasket():emptyBasket(),firstWish:'',unlocked:0,bests:[0,0,0,0,0,0],balls:8,fluff:0,port:[],home:[],world:0,boxes:0,born:0,magic:false,infused:null,accrue:Date.now(),pending:null,stamp:0,book:0,seen:0,seenColors:0,seenPrints:0,gifts:[],missionBook:emptyMissionBook(),weaving:emptyWeaving()});
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bounded=(x,max)=>Math.max(0,Math.min(max,Math.floor(Number(x)||0)));
 function newCat(o){
@@ -113,6 +126,7 @@ function parseSave(d){
  if(d.infused)a.infused=sanitize(d.infused);
  a.gifts=Array.isArray(d.gifts)?d.gifts.filter(x=>typeof x==='string'&&x.length<28).slice(-24):[];
  a.missionBook=parseMissionBook(d.missionBook,a.port,a.home);
+ a.weaving=parseWeaving(d.weaving,[...a.home,...a.port].map(c=>c.id));
  // Validation must not change live settings while an import is only being previewed.
  if(d.openingSeen===true)a.openingSeen=true;
  if(d.tutorialDone===true)a.tutorialDone=true;
@@ -190,10 +204,10 @@ function persist(){
 }
 function save(){persist();hud()}
 function collect(){
- let t=Date.now(),n=st.home.reduce((v,c)=>v+4+Math.floor(c.bond/20),0);
+ let t=Date.now(),residentCats=st.home.filter(c=>!missionIsAway(c.id,st)),n=residentCats.reduce((v,c)=>v+4+Math.floor(c.bond/20),0);
  if(!n||t<st.accrue){st.accrue=t;return}
  let u=3600000/n,v=Math.floor((t-st.accrue)/u);
- if(v){st.fluff=Math.min(99,st.fluff+Math.min(48,v));st.accrue+=Math.floor(u*v);save()}
+ if(v){const draft={...st,fluff:Math.min(99,st.fluff+Math.min(48,v)),accrue:st.accrue+Math.floor(u*v),weaving:weaveShed(st,residentCats,v)};if(commitSave(draft)){st=draft;hud()}}
 }
 function findCat(id){return [...st.port,...st.home].find(c=>c.id===id)}
 function move(id,toHome){
